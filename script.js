@@ -192,6 +192,36 @@
     oscillator.stop(now + 0.1);
   }
 
+  function playGameOverSound() {
+    if (!settings.soundEffects || settings.volume <= 0) return;
+    const audio = getAudioContext();
+    if (!audio) return;
+    const now = audio.currentTime;
+    const master = audio.createGain();
+    master.gain.setValueAtTime((settings.volume / 100) * 0.16, now);
+    master.connect(audio.destination);
+
+    for (const [frequency, type, duration, level] of [[330, 'sawtooth', 0.72, 0.16], [220, 'triangle', 0.9, 0.12]]) {
+      const oscillator = audio.createOscillator();
+      const envelope = audio.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, now);
+      oscillator.frequency.exponentialRampToValueAtTime(58, now + duration);
+      envelope.gain.setValueAtTime(0.0001, now);
+      envelope.gain.exponentialRampToValueAtTime(level, now + 0.025);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      oscillator.connect(envelope);
+      envelope.connect(master);
+      oscillator.onended = () => {
+        oscillator.disconnect();
+        envelope.disconnect();
+      };
+      oscillator.start(now);
+      oscillator.stop(now + duration + 0.02);
+    }
+    window.setTimeout(() => master.disconnect(), 1050);
+  }
+
   function triggerVibration() {
     if (!settings.vibration || !vibrationSupported) return;
     try { navigator.vibrate(12); } catch { /* Unsupported implementations should not block play. */ }
@@ -285,6 +315,7 @@
     gameOver = false;
     activeCollisions.clear();
     gameStage?.classList.remove('life-hit');
+    gameStage?.classList.remove('is-ending');
     window.clearTimeout(damageFlashTimer);
     if (resetRun) {
       gameState.score = 0;
@@ -321,10 +352,34 @@
   function setLives(lives) {
     gameState.lives = Math.min(3, Math.max(0, Math.floor(Number(lives) || 0)));
     updateGameHud();
+    const arena = document.querySelector('#arena-screen');
+    if (gameState.lives === 0 && !gameOver && arena && !arena.hidden) finishGameOver();
+  }
+
+  function finishGameOver() {
+    if (gameOver) return;
+    gameOver = true;
+    lifeLossLocked = true;
+    movementKeys.clear();
+    playerMotion.vx = 0;
+    playerMotion.vy = 0;
+    playerMotion.dashUntil = 0;
+    window.cancelAnimationFrame(movementFrame);
+    movementFrame = 0;
+    document.querySelector('#arena-player')?.classList.remove('is-moving', 'is-dashing');
+    const finalScore = document.querySelector('#game-over-score');
+    if (finalScore) finalScore.textContent = String(gameState.score).padStart(6, '0');
+
+    gameStage?.classList.add('is-ending');
+    playGameOverSound();
+    window.setTimeout(() => {
+      if (gameOver) showScreen('game-over');
+    }, 650);
   }
 
   function loseLife(reason = 'collision') {
-    if (gameOver || lifeLossLocked || gameState.lives <= 0) return false;
+    const arena = document.querySelector('#arena-screen');
+    if (gameOver || lifeLossLocked || gameState.lives <= 0 || !arena || arena.hidden) return false;
     lifeLossLocked = true;
     gameState.lives = Math.max(0, gameState.lives - 1);
     const lostHeart = document.querySelectorAll('#hud-hearts span')[gameState.lives];
@@ -344,10 +399,7 @@
     if (reason === 'incorrect') playSoundEffect();
 
     if (gameState.lives === 0) {
-      gameOver = true;
-      const finalScore = document.querySelector('#game-over-score');
-      if (finalScore) finalScore.textContent = String(gameState.score).padStart(6, '0');
-      window.setTimeout(() => showScreen('game-over'), 650);
+      finishGameOver();
     } else {
       window.setTimeout(() => { lifeLossLocked = false; }, 850);
     }
@@ -467,7 +519,7 @@
 
   function updatePlayerMovement(time) {
     const { arena, player } = getMovementElements();
-    if (!arena || arena.hidden || !player || document.hidden) {
+    if (!arena || arena.hidden || !player || document.hidden || gameOver) {
       stopPlayerMovement();
       return;
     }
@@ -516,7 +568,7 @@
   function dashPlayer() {
     const { arena } = getMovementElements();
     const now = performance.now();
-    if (!arena || arena.hidden || now < dashReadyAt) return;
+    if (!arena || arena.hidden || gameOver || now < dashReadyAt) return;
     const directionLength = Math.hypot(playerMotion.facingX, playerMotion.facingY) || 1;
     const dashPower = 430;
     playerMotion.vx += (playerMotion.facingX / directionLength) * dashPower;
@@ -604,7 +656,7 @@
   const movementKeyCodes = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD']);
   window.addEventListener('keydown', (event) => {
     const { arena } = getMovementElements();
-    if (!arena || arena.hidden || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!arena || arena.hidden || gameOver || event.altKey || event.ctrlKey || event.metaKey) return;
     if (movementKeyCodes.has(event.code)) {
       event.preventDefault();
       movementKeys.add(event.code);
