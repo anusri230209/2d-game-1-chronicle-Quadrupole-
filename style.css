@@ -299,9 +299,9 @@ body {
 .settings-panel .settings-list { margin-top: 18px; }
 
 .arena-screen {
-  --arena-primary: 81, 228, 242;
-  --arena-secondary: 115, 93, 255;
-  --arena-accent: 255, 190, 96;
+  --arena-primary: 72, 225, 238;
+  --arena-secondary: 104, 91, 255;
+  --arena-accent: 255, 199, 101;
   position: relative;
   isolation: isolate;
   width: 100%;
@@ -312,19 +312,38 @@ body {
   background: radial-gradient(ellipse at 50% 43%, rgba(var(--arena-secondary), .19), transparent 49%), radial-gradient(ellipse at 50% 95%, rgba(var(--arena-primary), .12), transparent 45%), linear-gradient(155deg, rgba(14, 17, 40, .78), rgba(7, 9, 23, .95));
   transition: background .8s ease;
 }
-.arena-screen[data-level="2"] { --arena-primary: 74, 160, 255; --arena-secondary: 64, 87, 255; --arena-accent: 81, 228, 242; }
-.arena-screen[data-level="3"] { --arena-primary: 255, 109, 188; --arena-secondary: 147, 63, 206; --arena-accent: 255, 197, 112; }
-.arena-screen[data-level="4"] { --arena-primary: 130, 113, 255; --arena-secondary: 41, 95, 190; --arena-accent: 95, 235, 226; }
-.arena-screen[data-level="5"] { --arena-primary: 255, 172, 91; --arena-secondary: 204, 76, 182; --arena-accent: 255, 224, 126; }
-.arena-screen[data-level="6"] { --arena-primary: 107, 196, 255; --arena-secondary: 75, 76, 192; --arena-accent: 206, 147, 255; }
-.arena-screen[data-level="7"] { --arena-primary: 255, 215, 111; --arena-secondary: 155, 91, 255; --arena-accent: 255, 132, 194; }
+.arena-screen[data-level="2"] { --arena-primary: 99, 224, 255; --arena-secondary: 78, 105, 242; --arena-accent: 125, 255, 207; }
+.arena-screen[data-level="3"] { --arena-primary: 255, 105, 207; --arena-secondary: 142, 69, 255; --arena-accent: 255, 215, 89; }
+.arena-screen[data-level="4"] { --arena-primary: 150, 152, 255; --arena-secondary: 68, 112, 220; --arena-accent: 111, 244, 230; }
+.arena-screen[data-level="5"] { --arena-primary: 255, 84, 105; --arena-secondary: 213, 59, 173; --arena-accent: 255, 186, 92; }
+.arena-screen[data-level="6"] { --arena-primary: 100, 222, 255; --arena-secondary: 143, 88, 255; --arena-accent: 255, 202, 105; }
+.arena-screen[data-level="7"] { --arena-primary: 255, 212, 111; --arena-secondary: 166, 87, 255; --arena-accent: 255, 123, 194; }
+.arena-screen[data-level="1"] { background: radial-gradient(ellipse at 50% 42%, rgba(var(--arena-secondary), .32), transparent 49%), radial-gradient(ellipse at 50% 100%, rgba(var(--arena-primary), .16), transparent 44%), linear-gradient(155deg, #101b35, #080c1b 72%); }
+.arena-screen[data-level="2"] { background: radial-gradient(ellipse at 26% 48%, rgba(var(--arena-primary), .23), transparent 42%), radial-gradient(ellipse at 78% 88%, rgba(var(--arena-secondary), .25), transparent 43%), linear-gradient(145deg, #0d1d39, #10102b 58%, #080c1b); }
+.arena-screen[data-level="3"] { background: radial-gradient(ellipse at 50% 50%, rgba(var(--arena-secondary), .23), transparent 56%), repeating-linear-gradient(0deg, transparent 0 42px, rgba(var(--arena-primary), .05) 43px, transparent 44px), repeating-linear-gradient(90deg, transparent 0 42px, rgba(var(--arena-accent), .045) 43px, transparent 44px), linear-gradient(145deg, #1d102d, #0b1024 62%, #090a19); }
+.arena-screen[data-level="4"] { background: radial-gradient(ellipse at 50% 20%, rgba(var(--arena-secondary), .3), transparent 48%), radial-gradient(ellipse at 50% 110%, rgba(var(--arena-primary), .16), transparent 54%), linear-gradient(180deg, #101631, #11142c 48%, #080b19); }
+.arena-screen[data-level="5"] { background: radial-gradient(ellipse at 50% 47%, rgba(var(--arena-secondary), .25), transparent 44%), repeating-linear-gradient(118deg, transparent 0 74px, rgba(var(--arena-primary), .055) 75px, transparent 77px 140px), linear-gradient(145deg, #241229, #111027 58%, #080b1b); }
+.arena-screen[data-level="6"] { background: radial-gradient(ellipse at 24% 32%, rgba(var(--arena-primary), .23), transparent 40%), radial-gradient(ellipse at 80% 75%, rgba(var(--arena-secondary), .23), transparent 42%), repeating-linear-gradient(45deg, transparent 0 65px, rgba(var(--arena-accent), .045) 66px, transparent 68px), linear-gradient(145deg, #111631, #100e2a 58%, #080a19); }
+.arena-screen[data-level="7"] { background: radial-gradient(ellipse at 50% 48%, rgba(var(--arena-secondary), .32), transparent 46%), radial-gradient(ellipse at 50% 0%, rgba(var(--arena-primary), .17), transparent 45%), linear-gradient(145deg, #211435, #12102d 48%, #080b1c); }
 .arena-screen { transition: transform .42s cubic-bezier(.16, 1, .3, 1); }
 .arena-screen.is-cinematic-impact { transform: scale(1.022); }
 .arena-screen.is-cinematic-collect { transform: scale(1.012); }
 .arena-screen.is-cinematic-complete { transform: scale(1.035); filter: brightness(1.12) saturate(1.15); }
+.arena-screen.is-level-transitioning { animation: level-scenic-arrive .86s cubic-bezier(.16, 1, .3, 1) both; }
+.arena-screen.is-level-complete { box-shadow: inset 0 0 90px rgba(255, 211, 121, .16), inset 0 0 180px rgba(172, 106, 255, .12); }
+.arena-screen.is-level-complete .arena-title { animation: final-title-radiance 2.8s ease-in-out infinite alternate; }
+.arena-screen.is-level-complete .arena-status { color: #ffe9ae; }
+.arena-screen.is-level-complete .arena-status i { background: #ffd66f; box-shadow: 0 0 14px #ffd66f; }
 .arena-screen.is-slow-motion .arena-obstacle__visual, .arena-screen.is-slow-motion .player-silhouette { animation-play-state: paused; }
 .menu-view.is-entering .arena-screen:not([hidden]) { animation: arena-transition-in .72s cubic-bezier(.16, 1, .3, 1) both; }
 .arena-energy-field { position: absolute; z-index: 0; inset: 0; overflow: hidden; pointer-events: none; opacity: .8; }
+.arena-energy-field::before { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(var(--arena-primary), .07), transparent 60%); content: ''; }
+.arena-screen[data-level="2"] .arena-energy-field::before { background: repeating-conic-gradient(from 13deg at 50% 50%, transparent 0 11deg, rgba(117, 207, 255, .045) 11.5deg 12deg, transparent 12.5deg 24deg); mask-image: radial-gradient(ellipse, black, transparent 68%); }
+.arena-screen[data-level="3"] .arena-energy-field::before { background: repeating-linear-gradient(0deg, transparent 0 31px, rgba(255, 102, 202, .08) 32px, transparent 33px), repeating-linear-gradient(90deg, transparent 0 31px, rgba(87, 230, 255, .075) 32px, transparent 33px); mask-image: radial-gradient(ellipse, black, transparent 67%); }
+.arena-screen[data-level="4"] .arena-energy-field::before { background: radial-gradient(ellipse at 50% 44%, transparent 0 28%, rgba(150, 143, 255, .1) 28.5%, transparent 29%, transparent 41%, rgba(89, 205, 241, .09) 41.5%, transparent 42%); transform: rotateX(62deg) scale(1.25); }
+.arena-screen[data-level="5"] .arena-energy-field::before { background: repeating-linear-gradient(117deg, transparent 0 95px, rgba(255, 109, 112, .09) 96px 97px, transparent 98px 156px); animation: arena-drift 12s linear infinite; }
+.arena-screen[data-level="6"] .arena-energy-field::before { background: repeating-linear-gradient(45deg, transparent 0 53px, rgba(176, 128, 255, .07) 54px 55px, transparent 56px 108px), repeating-linear-gradient(-45deg, transparent 0 71px, rgba(78, 208, 255, .06) 72px 73px, transparent 74px 144px); mask-image: radial-gradient(ellipse, black, transparent 74%); }
+.arena-screen[data-level="7"] .arena-energy-field::before { background: radial-gradient(ellipse at center, transparent 0 18%, rgba(255, 220, 133, .1) 18.3%, transparent 18.8%, transparent 33%, rgba(191, 126, 255, .1) 33.3%, transparent 33.8%, transparent 48%, rgba(255, 136, 194, .09) 48.3%, transparent 48.8%); animation: final-dimension-pulse 8s ease-in-out infinite alternate; }
 .arena-energy-wave { position: absolute; top: 50%; left: -45%; width: 78%; height: 1px; border-radius: 50%; background: linear-gradient(90deg, transparent, rgba(var(--arena-primary), .08), rgba(var(--arena-accent), .72), rgba(var(--arena-secondary), .18), transparent); box-shadow: 0 0 9px rgba(var(--arena-primary), .55), 0 0 22px rgba(var(--arena-secondary), .32); transform: rotate(-24deg); animation: arena-wave-sweep 8s linear infinite; }
 .arena-energy-wave--two { top: 33%; left: -52%; width: 88%; height: 2px; opacity: .48; transform: rotate(19deg); animation-duration: 11s; animation-delay: -4s; }
 .arena-energy-wave--three { top: 73%; left: -46%; width: 68%; opacity: .56; transform: rotate(-9deg); animation-duration: 13s; animation-delay: -7s; }
@@ -546,6 +565,9 @@ body {
 @keyframes arena-lightning-flash { 0%, 9%, 12%, 67%, 70%, 100% { opacity: 0; } 10%, 68% { opacity: .52; } 11%, 69% { opacity: .12; } }
 @keyframes cinematic-bolt { 0% { opacity: 0; transform: rotate(var(--bolt-rotation, 0deg)) scaleY(.3); } 18% { opacity: .98; } 38% { opacity: .22; } 58% { opacity: .82; } 100% { opacity: 0; transform: rotate(var(--bolt-rotation, 0deg)) scaleY(1); } }
 @keyframes arena-transition-in { from { opacity: 0; filter: blur(12px) brightness(1.5); } to { opacity: 1; filter: blur(0) brightness(1); } }
+@keyframes level-scenic-arrive { 0% { opacity: .48; filter: blur(7px) brightness(1.55) saturate(.8); transform: scale(1.045); } 58% { opacity: 1; filter: blur(0) brightness(1.12) saturate(1.12); transform: scale(.995); } 100% { opacity: 1; filter: none; transform: scale(1); } }
+@keyframes final-dimension-pulse { to { opacity: .62; transform: scale(1.12) rotate(4deg); } }
+@keyframes final-title-radiance { to { filter: brightness(1.28); text-shadow: 0 0 34px rgba(var(--arena-primary), .65), 0 0 70px rgba(var(--arena-secondary), .5); } }
 .platform-floor-glow { position: absolute; bottom: 13%; left: 50%; width: 82%; height: 22%; border-radius: 50%; background: radial-gradient(ellipse, rgba(var(--arena-primary), .28), rgba(var(--arena-secondary), .13) 44%, transparent 72%); filter: blur(13px); transform: translateX(-50%); animation: floor-breathe 4s ease-in-out infinite; }
 .platform-halo { position: absolute; top: 50%; left: 50%; aspect-ratio: 1; border: 1px solid rgba(var(--arena-primary), .24); border-radius: 50%; transform: translate(-50%, -50%) rotateX(68deg); box-shadow: 0 0 24px rgba(var(--arena-primary), .09), inset 0 0 18px rgba(var(--arena-secondary), .08); }
 .platform-halo--outer { width: 96%; animation: halo-rotate 28s linear infinite; }

@@ -83,8 +83,10 @@
     3: [
       { type: 'ring', x: 24, y: 35, color: 'pink' },
       { type: 'block', x: 76, y: 28, color: 'cyan' },
-      { type: 'orb', x: 29, y: 76, color: 'gold' },
+      { type: 'orb', x: 18, y: 78, color: 'gold' },
       { type: 'barrier', x: 71, y: 67, color: 'violet', angle: -42 },
+      { type: 'barrier', x: 49, y: 58, color: 'cyan', angle: 90 },
+      { type: 'barrier', x: 77, y: 85, color: 'pink', angle: 0 },
       { type: 'platform', x: 19, y: 53, color: 'blue' },
       { type: 'laser', orientation: 'rotating', x: 86, y: 45, color: 'purple' }
     ],
@@ -94,6 +96,7 @@
       { type: 'block', x: 36, y: 77, color: 'pink' },
       { type: 'ring', x: 74, y: 77, color: 'blue' },
       { type: 'platform', x: 80, y: 25, color: 'pink' },
+      { type: 'platform', x: 42, y: 83, color: 'cyan' },
       { type: 'laser', orientation: 'horizontal', x: 50, y: 58, color: 'pink' }
     ],
     5: [
@@ -102,7 +105,8 @@
       { type: 'barrier', x: 70, y: 69, color: 'pink', angle: 52 },
       { type: 'orb', x: 33, y: 33, color: 'cyan' },
       { type: 'platform', x: 19, y: 26, color: 'blue' },
-      { type: 'laser', orientation: 'rotating', x: 86, y: 45, color: 'cyan' }
+      { type: 'laser', orientation: 'rotating', x: 86, y: 45, color: 'cyan' },
+      { type: 'laser', orientation: 'horizontal', x: 50, y: 57, color: 'red' }
     ],
     6: [
       { type: 'orb', x: 25, y: 28, color: 'blue' },
@@ -110,7 +114,8 @@
       { type: 'ring', x: 29, y: 74, color: 'cyan' },
       { type: 'block', x: 73, y: 78, color: 'violet' },
       { type: 'platform', x: 80, y: 27, color: 'pink' },
-      { type: 'laser', orientation: 'vertical', x: 51, y: 80, color: 'red' }
+      { type: 'laser', orientation: 'vertical', x: 51, y: 80, color: 'red' },
+      { type: 'orb', x: 52, y: 62, color: 'purple' }
     ],
     7: [
       { type: 'ring', x: 24, y: 42, color: 'gold' },
@@ -120,7 +125,8 @@
       { type: 'barrier', x: 51, y: 81, color: 'blue', angle: -12 },
       { type: 'platform', x: 18, y: 57, color: 'cyan' },
       { type: 'laser', orientation: 'rotating', x: 86, y: 45, color: 'purple' },
-      { type: 'laser', orientation: 'horizontal', x: 51, y: 68, color: 'pink' }
+      { type: 'laser', orientation: 'horizontal', x: 51, y: 68, color: 'pink' },
+      { type: 'orb', x: 49, y: 82, color: 'gold' }
     ]
   };
   const crystalLayouts = {
@@ -163,6 +169,15 @@
       { x: 48, y: 43, color: 'green', shape: 'diamond', points: 250 }
     ]
   };
+  const levelAtmospheres = {
+    1: { subtitle: 'A bright, welcoming field to begin your journey.', challenge: 0.18 },
+    2: { subtitle: 'A luminous cavern, alive with prismatic crystal light.', challenge: 0.3 },
+    3: { subtitle: 'Charged lanes twist through a humming electric maze.', challenge: 0.44 },
+    4: { subtitle: 'Floating platforms drift through a gravity-bent void.', challenge: 0.56 },
+    5: { subtitle: 'Laser grids flare across a storm of radiant energy.', challenge: 0.69 },
+    6: { subtitle: 'Quantum currents collide in a shifting, unstable field.', challenge: 0.83 },
+    7: { subtitle: 'The final dimension pulses with the full force of the field.', challenge: 1 }
+  };
   let tutorialStep = 0;
   const defaultSettings = {
     music: true,
@@ -201,6 +216,8 @@
   let worldMotionClock = performance.now();
   let slowMotionUntil = 0;
   let cinematicTimer = 0;
+  let levelTransitionTimer = 0;
+  let levelAdvanceTimer = 0;
   let dashReadyAt = 0;
   let lastDashLabel = '';
   const movementKeys = new Set();
@@ -712,14 +729,14 @@
               ? ['float', 'diagonal']
               : ['diagonal', 'horizontal', 'vertical'];
       element.dataset.motionMode = motionModes[(index + level - 1) % motionModes.length];
-      const difficulty = (level - 1) / 6;
-      element.dataset.motionAmplitude = String(2.1 + difficulty * 1.8 + (index % 2) * 0.35);
-      element.dataset.motionSpeed = String(0.00052 + difficulty * 0.00024 + (index % 3) * 0.000055);
+      const difficulty = levelAtmospheres[level].challenge;
+      element.dataset.motionAmplitude = String(1.7 + difficulty * 2.4 + (index % 2) * 0.3);
+      element.dataset.motionSpeed = String(0.00048 + difficulty * 0.00032 + (index % 3) * 0.00005);
       element.dataset.motionPhase = String(index * 1.73 + level * 0.91);
       if (obstacle.type === 'laser') {
         const warningMs = 1800;
         const activeMs = 1200;
-        const cooldownMs = Math.max(1400, 2400 - (level - 1) * 160);
+        const cooldownMs = Math.max(1350, 2550 - levelAtmospheres[level].challenge * 1100);
         element.dataset.laserWarningMs = String(warningMs);
         element.dataset.laserActiveMs = String(activeMs);
         element.dataset.laserCooldownMs = String(cooldownMs);
@@ -756,14 +773,14 @@
     if (!field || !platform) return;
     const width = platform.clientWidth;
     const height = platform.clientHeight;
-    const levelDifficulty = (gameState.level - 1) / 6;
+    const levelDifficulty = levelAtmospheres[gameState.level].challenge;
     const motionTime = animationsEnabled ? time : 0;
 
     field.querySelectorAll('.arena-obstacle').forEach((obstacle) => {
       const baseX = Number(obstacle.dataset.baseX);
       const baseY = Number(obstacle.dataset.baseY);
       const amplitude = Number(obstacle.dataset.motionAmplitude);
-      const speed = Number(obstacle.dataset.motionSpeed) * (0.78 + levelDifficulty * 0.28);
+      const speed = Number(obstacle.dataset.motionSpeed) * (0.78 + levelDifficulty * 0.38);
       const phase = Number(obstacle.dataset.motionPhase);
       const angle = motionTime * speed + phase;
       const mode = obstacle.dataset.motionMode;
@@ -901,9 +918,9 @@
     gameState.level = safeLevel;
     gameState.progress = 0;
     levelCompletionPlayed = false;
+    window.clearTimeout(levelAdvanceTimer);
     gameState.lives = 3;
     gameState.hints = 2;
-    levelCompletionPlayed = false;
     lifeLossLocked = false;
     gameOver = false;
     activeCollisions.clear();
@@ -932,12 +949,20 @@
         if (status) status.textContent = selected ? 'SELECTED' : 'SIGNAL';
       });
     }
-    const levelName = selectedCard?.querySelector('span:nth-child(2)')?.textContent || 'FIRST LIGHT';
+    const levelName = selectedCard?.querySelector('span:nth-child(2)')?.textContent || 'NEON AWAKENING';
     const arena = document.querySelector('#arena-screen');
     const heading = document.querySelector('#arena-heading');
+    const subtitle = document.querySelector('#arena-subtitle');
     const levelIndex = document.querySelector('#arena-level-index');
     const levelCaption = document.querySelector('#arena-level-caption');
-    if (arena) arena.dataset.level = String(safeLevel);
+    if (arena) {
+      arena.dataset.level = String(safeLevel);
+      arena.classList.remove('is-level-transitioning', 'is-level-complete');
+      void arena.offsetWidth;
+      arena.classList.add('is-level-transitioning');
+      window.clearTimeout(levelTransitionTimer);
+      levelTransitionTimer = window.setTimeout(() => arena.classList.remove('is-level-transitioning'), animationsEnabled ? 900 : 0);
+    }
     renderLevelObstacles(safeLevel);
     renderLevelCrystals(safeLevel);
     if (heading) {
@@ -945,6 +970,7 @@
       const headingLead = words.length > 1 ? words.slice(0, -1).join(' ') : 'THE';
       heading.innerHTML = `${headingLead} <span>${words.at(-1)}</span>`;
     }
+    if (subtitle) subtitle.textContent = levelAtmospheres[safeLevel].subtitle;
     if (levelIndex) levelIndex.textContent = String(safeLevel).padStart(2, '0');
     if (levelCaption) levelCaption.textContent = levelName;
     updateGameHud();
@@ -1071,9 +1097,24 @@
     updateGameHud();
     if (gameState.progress >= 100 && previousProgress < 100 && !levelCompletionPlayed) {
       levelCompletionPlayed = true;
+      const completedLevel = gameState.level;
       playLevelCompleteSound();
       triggerCinematicMoment('complete');
-      window.dispatchEvent(new CustomEvent('game:level-complete', { detail: { level: gameState.level, score: gameState.score, source: 'hud' } }));
+      window.dispatchEvent(new CustomEvent('game:level-complete', { detail: { level: completedLevel, score: gameState.score, source: 'hud' } }));
+      window.clearTimeout(levelAdvanceTimer);
+      levelAdvanceTimer = window.setTimeout(() => {
+        const arena = document.querySelector('#arena-screen');
+        if (gameOver || gameState.level !== completedLevel || !arena || arena.hidden) return;
+        if (completedLevel < 7) {
+          setLevel(completedLevel + 1);
+          showScreen('arena');
+        } else {
+          arena.classList.add('is-level-complete');
+          const subtitle = document.querySelector('#arena-subtitle');
+          if (subtitle) subtitle.textContent = 'Final dimension mastered. The signal is yours.';
+          window.dispatchEvent(new CustomEvent('game:campaign-complete', { detail: { score: gameState.score } }));
+        }
+      }, 1450);
     }
   }
 
