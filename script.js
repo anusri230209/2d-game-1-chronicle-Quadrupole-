@@ -7,7 +7,7 @@
   if (!canvas || !context) return;
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const particleColor = '126, 177, 255';
+  const particleColors = ['126, 177, 255', '158, 97, 255', '81, 228, 242'];
   let particles = [];
   let width = 0;
   let height = 0;
@@ -19,8 +19,11 @@
       y: Math.random() * height,
       radius: Math.random() * 1.35 + 0.35,
       opacity: Math.random() * 0.38 + 0.12,
+      color: particleColors[Math.floor(Math.random() * particleColors.length)],
       drift: (Math.random() - 0.5) * 0.16,
-      rise: Math.random() * 0.16 + 0.025
+      rise: Math.random() * 0.16 + 0.025,
+      spark: Math.random() < 0.12,
+      phase: Math.random() * Math.PI * 2
     };
   }
 
@@ -42,11 +45,20 @@
 
     for (const particle of particles) {
       context.beginPath();
-      context.fillStyle = `rgba(${particleColor}, ${particle.opacity})`;
+      const shimmer = 0.72 + Math.sin(performance.now() * 0.0012 + particle.phase) * 0.28;
+      context.fillStyle = `rgba(${particle.color}, ${particle.opacity * shimmer})`;
       context.shadowBlur = 9;
-      context.shadowColor = `rgba(${particleColor}, ${particle.opacity * 0.7})`;
+      context.shadowColor = `rgba(${particle.color}, ${particle.opacity * 0.7})`;
       context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
       context.fill();
+      if (particle.spark) {
+        context.beginPath();
+        context.strokeStyle = `rgba(${particle.color}, ${particle.opacity * shimmer * 0.8})`;
+        context.lineWidth = 0.7;
+        context.moveTo(particle.x - particle.radius * 2.5, particle.y + particle.radius * 2.5);
+        context.lineTo(particle.x + particle.radius * 2.5, particle.y - particle.radius * 2.5);
+        context.stroke();
+      }
       context.shadowBlur = 0;
 
       if (animate && !reducedMotion.matches) {
