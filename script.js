@@ -82,6 +82,7 @@
   let lastDashLabel = '';
   const movementKeys = new Set();
   const playerMotion = { x: 0, y: 0, vx: 0, vy: 0, facingX: 0, facingY: -1, dashUntil: 0 };
+  const gameState = { level: 1, score: 0, lives: 3, hints: 3, progress: 0 };
   const vibrationSupported = typeof navigator.vibrate === 'function';
 
   try {
@@ -221,6 +222,120 @@
       // Settings still work for this session when storage is unavailable.
     }
   }
+
+  function updateGameHud() {
+    const levelNumber = document.querySelector('#hud-level-number');
+    const levelName = document.querySelector('#hud-level-name');
+    const scoreValue = document.querySelector('#hud-score-value');
+    const hearts = document.querySelector('#hud-hearts');
+    const hintsValue = document.querySelector('#hud-hints-value');
+    const progressTrack = document.querySelector('#hud-progress-track');
+    const progressFill = document.querySelector('#hud-progress-fill');
+    const progressValue = document.querySelector('#hud-progress-value');
+    const progressCaption = document.querySelector('#hud-progress-caption');
+    const levelCard = document.querySelector(`.level-card[data-level="${gameState.level}"]`);
+    const currentLevelName = levelCard?.querySelector('span:nth-child(2)')?.textContent || 'FIRST LIGHT';
+
+    if (levelNumber) levelNumber.textContent = String(gameState.level).padStart(2, '0');
+    if (levelName) levelName.textContent = currentLevelName;
+    if (scoreValue) scoreValue.textContent = String(gameState.score).padStart(6, '0');
+    if (hintsValue) hintsValue.textContent = String(gameState.hints).padStart(2, '0');
+    if (hearts) {
+      [...hearts.children].forEach((heart, index) => {
+        const alive = index < gameState.lives;
+        heart.classList.toggle('is-alive', alive);
+        heart.classList.toggle('is-lost', !alive);
+      });
+      hearts.setAttribute('aria-label', `${gameState.lives} ${gameState.lives === 1 ? 'life' : 'lives'}`);
+    }
+    if (progressTrack) progressTrack.setAttribute('aria-valuenow', String(gameState.progress));
+    if (progressFill) progressFill.style.width = `${gameState.progress}%`;
+    if (progressValue) progressValue.textContent = `${gameState.progress}%`;
+    if (progressCaption) progressCaption.textContent = gameState.progress >= 100 ? 'SIGNAL COMPLETE' : 'FIELD SYNCHRONIZING';
+  }
+
+  function awardScore(points) {
+    if (!Number.isFinite(points) || points <= 0) return;
+    gameState.score += Math.floor(points);
+    const scoreModule = document.querySelector('.hud-score');
+    const scorePop = document.querySelector('#hud-score-pop');
+    updateGameHud();
+    if (scoreModule) {
+      scoreModule.classList.remove('is-scoring');
+      void scoreModule.offsetWidth;
+      scoreModule.classList.add('is-scoring');
+    }
+    if (scorePop) {
+      scorePop.textContent = `+${Math.floor(points)}`;
+      scorePop.classList.remove('is-visible');
+      void scorePop.offsetWidth;
+      scorePop.classList.add('is-visible');
+    }
+  }
+
+  function setLevel(level, resetRun = false) {
+    const safeLevel = Math.min(7, Math.max(1, Math.floor(Number(level) || 1)));
+    gameState.level = safeLevel;
+    if (resetRun) {
+      gameState.score = 0;
+      gameState.lives = 3;
+      gameState.hints = 3;
+      gameState.progress = 0;
+    }
+    const selectedCard = document.querySelector(`.level-card[data-level="${safeLevel}"]`);
+    if (selectedCard) {
+      document.querySelectorAll('.level-card').forEach((card) => {
+        const selected = card === selectedCard;
+        card.classList.toggle('is-selected', selected);
+        card.setAttribute('aria-pressed', String(selected));
+        const status = card.querySelector('.level-card__status');
+        if (status) status.textContent = selected ? 'SELECTED' : 'SIGNAL';
+      });
+    }
+    const levelName = selectedCard?.querySelector('span:nth-child(2)')?.textContent || 'FIRST LIGHT';
+    const arena = document.querySelector('#arena-screen');
+    const heading = document.querySelector('#arena-heading');
+    const levelIndex = document.querySelector('#arena-level-index');
+    const levelCaption = document.querySelector('#arena-level-caption');
+    if (arena) arena.dataset.level = String(safeLevel);
+    if (heading) {
+      const words = levelName.split(' ');
+      const headingLead = words.length > 1 ? words.slice(0, -1).join(' ') : 'THE';
+      heading.innerHTML = `${headingLead} <span>${words.at(-1)}</span>`;
+    }
+    if (levelIndex) levelIndex.textContent = String(safeLevel).padStart(2, '0');
+    if (levelCaption) levelCaption.textContent = levelName;
+    updateGameHud();
+  }
+
+  function setLives(lives) {
+    gameState.lives = Math.min(3, Math.max(0, Math.floor(Number(lives) || 0)));
+    updateGameHud();
+  }
+
+  function setHints(hints) {
+    gameState.hints = Math.max(0, Math.floor(Number(hints) || 0));
+    updateGameHud();
+  }
+
+  function setProgress(progress) {
+    gameState.progress = Math.min(100, Math.max(0, Math.floor(Number(progress) || 0)));
+    updateGameHud();
+  }
+
+  window.illuminatedGame = Object.freeze({
+    addScore: awardScore,
+    setLevel,
+    setLives,
+    setHints,
+    setProgress
+  });
+
+  window.addEventListener('game:score', (event) => awardScore(event.detail?.points));
+  window.addEventListener('game:lives', (event) => setLives(event.detail?.lives));
+  window.addEventListener('game:hints', (event) => setHints(event.detail?.hints));
+  window.addEventListener('game:progress', (event) => setProgress(event.detail?.progress));
+  updateGameHud();
 
   function getMovementElements() {
     return {
@@ -485,15 +600,8 @@
         if (selected) {
           const level = Number(selected.dataset.level);
           const levelName = selected.querySelector('span:nth-child(2)').textContent;
-          const arena = document.querySelector('#arena-screen');
-          const heading = document.querySelector('#arena-heading');
-          const levelIndex = document.querySelector('#arena-level-index');
-          const levelCaption = document.querySelector('#arena-level-caption');
           if (note) note.textContent = `${levelName} setup saved`;
-          if (arena) arena.dataset.level = String(level);
-          if (heading) heading.innerHTML = `${levelName.split(' ').slice(0, -1).join(' ') || 'THE'} <span>${levelName.split(' ').at(-1)}</span>`;
-          if (levelIndex) levelIndex.textContent = String(level).padStart(2, '0');
-          if (levelCaption) levelCaption.textContent = levelName;
+          setLevel(level, true);
           showScreen('arena');
         }
         actionButton.classList.add('is-confirmed');

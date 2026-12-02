@@ -123,6 +123,31 @@
 
         <section class="screen-view arena-screen" id="arena-screen" data-screen="arena" data-level="1" aria-labelledby="arena-heading" hidden>
           <div class="arena-sky" aria-hidden="true"><span class="arena-star arena-star--one"></span><span class="arena-star arena-star--two"></span><span class="arena-star arena-star--three"></span><span class="arena-star arena-star--four"></span><span class="arena-star arena-star--five"></span><span class="arena-particle arena-particle--one"></span><span class="arena-particle arena-particle--two"></span><span class="arena-particle arena-particle--three"></span><span class="arena-particle arena-particle--four"></span><span class="arena-particle arena-particle--five"></span><span class="arena-particle arena-particle--six"></span><span class="arena-orbit arena-orbit--one"></span><span class="arena-orbit arena-orbit--two"></span></div>
+          <div class="game-hud" aria-label="Game status">
+            <section class="hud-module hud-level" aria-label="Current level">
+              <span class="hud-label">LEVEL</span>
+              <strong class="hud-level-number" id="hud-level-number">01</strong>
+              <span class="hud-level-name" id="hud-level-name">FIRST LIGHT</span>
+            </section>
+            <section class="hud-module hud-score" aria-label="Score">
+              <span class="hud-label">SCORE</span>
+              <strong class="hud-score-value" id="hud-score-value" aria-live="polite">000000</strong>
+              <span class="hud-score-pop" id="hud-score-pop" aria-hidden="true"></span>
+            </section>
+            <section class="hud-module hud-lives" aria-label="Player lives">
+              <span class="hud-label">LIVES</span>
+              <div class="hud-hearts" id="hud-hearts" aria-label="3 lives"><span class="is-alive">♥</span><span class="is-alive">♥</span><span class="is-alive">♥</span></div>
+            </section>
+            <section class="hud-module hud-hints" aria-label="Available hints">
+              <span class="hud-label">HINTS</span>
+              <strong class="hud-hints-value" id="hud-hints-value">03</strong>
+            </section>
+            <section class="hud-module hud-progress" aria-label="Level progress">
+              <div class="hud-progress-heading"><span class="hud-label">SIGNAL</span><span class="hud-progress-value" id="hud-progress-value">0%</span></div>
+              <div class="hud-progress-track" id="hud-progress-track" role="progressbar" aria-label="Current level progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="hud-progress-fill"></span><i></i><i></i><i></i><i></i></div>
+              <span class="hud-progress-caption" id="hud-progress-caption">FIELD SYNCHRONIZING</span>
+            </section>
+          </div>
           <div class="arena-topline">
             <button class="arena-exit" type="button" data-action="arena-setup"><span aria-hidden="true">←</span> LEVEL SELECT</button>
             <span class="arena-status"><i></i> FIELD STABLE</span>
@@ -161,8 +186,8 @@
               <div class="energy-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
               <span class="arena-side-caption">SIGNAL RESONATING</span>
               <span class="arena-side-rule"></span>
-              <span class="arena-side-label">LIVES</span>
-              <span class="arena-hearts" aria-label="3 lives">♥ ♥ ♥</span>
+              <span class="arena-side-label">ARENA MODE</span>
+              <span class="arena-online"><i></i> ACTIVE</span>
             </aside>
           </div>
           <div class="arena-bottomline">
