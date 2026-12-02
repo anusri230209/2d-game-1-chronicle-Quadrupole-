@@ -28,7 +28,7 @@
 
     <section class="game-stage" id="home" aria-labelledby="game-title">
       <div class="stage-grid" aria-hidden="true"></div>
-      <div class="stage-content">
+      <div class="stage-content intro-view" id="intro-view">
         <p class="eyebrow"><span class="eyebrow__line"></span>ARCADE PUZZLE ENVIRONMENT</p>
         <h1 class="game-title" id="game-title">THE ILLUMINATED<span>QUADARPOLE</span></h1>
         <p class="stage-caption">A new signal is forming<span class="stage-caption__dots">....</span></p>
@@ -40,6 +40,70 @@
           <span class="core-axis core-axis--horizontal"></span>
           <span class="core-axis core-axis--vertical"></span>
         </div>
+      </div>
+      <div class="menu-view" id="menu-view" hidden>
+        <section class="screen-view menu-panel" data-screen="menu" aria-labelledby="menu-heading" hidden>
+          <p class="eyebrow"><span class="eyebrow__line"></span>YOUR NEXT SIGNAL AWAITS</p>
+          <h2 class="screen-heading" id="menu-heading">ENTER THE <span>QUADARPOLE</span></h2>
+          <p class="screen-subtitle">Choose your next move.</p>
+          <nav class="menu-actions" aria-label="Main menu">
+            <button class="neon-button neon-button--play" type="button" data-action="open-setup"><span class="button-icon" aria-hidden="true">▶</span><span>PLAY</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+            <button class="neon-button neon-button--guide" type="button" data-action="open-instructions"><span class="button-icon" aria-hidden="true">⌘</span><span>HOW TO PLAY</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+            <button class="neon-button neon-button--settings" type="button" data-action="open-settings"><span class="button-icon" aria-hidden="true">⚙</span><span>SETTINGS</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+          </nav>
+          <p class="menu-footnote"><span class="status-dot" aria-hidden="true"></span> SYSTEM READY <span class="footnote-divider">/</span> AWAKEN THE LIGHT</p>
+        </section>
+
+        <section class="screen-view setup-panel" data-screen="setup" aria-labelledby="setup-heading" hidden>
+          <button class="back-button" type="button" data-action="back-menu"><span aria-hidden="true">←</span> MAIN MENU</button>
+          <p class="eyebrow"><span class="eyebrow__line"></span>PREPARE YOUR RUN</p>
+          <h2 class="screen-heading" id="setup-heading">GAME <span>SETUP</span></h2>
+          <p class="screen-subtitle">Choose a signal path to configure your session.</p>
+          <div class="level-picker" role="group" aria-label="Select a signal path">
+            <button class="level-card is-selected" type="button" data-level="1" aria-pressed="true"><span class="level-card__index">01</span><span>FIRST LIGHT</span><span class="level-card__status">SELECTED</span></button>
+            <button class="level-card" type="button" data-level="2" aria-pressed="false"><span class="level-card__index">02</span><span>BLUE SHIFT</span><span class="level-card__status">SIGNAL</span></button>
+            <button class="level-card" type="button" data-level="3" aria-pressed="false"><span class="level-card__index">03</span><span>AFTERGLOW</span><span class="level-card__status">SIGNAL</span></button>
+            <button class="level-card" type="button" data-level="4" aria-pressed="false"><span class="level-card__index">04</span><span>DEEP FIELD</span><span class="level-card__status">SIGNAL</span></button>
+            <button class="level-card" type="button" data-level="5" aria-pressed="false"><span class="level-card__index">05</span><span>PHOTON FALL</span><span class="level-card__status">SIGNAL</span></button>
+            <button class="level-card" type="button" data-level="6" aria-pressed="false"><span class="level-card__index">06</span><span>POLAR NIGHT</span><span class="level-card__status">SIGNAL</span></button>
+            <button class="level-card" type="button" data-level="7" aria-pressed="false"><span class="level-card__index">07</span><span>THE LAST STAR</span><span class="level-card__status">SIGNAL</span></button>
+          </div>
+          <div class="setup-footer">
+            <p class="selection-note" id="selection-note" aria-live="polite">FIRST LIGHT selected</p>
+            <button class="neon-button neon-button--play confirm-button" type="button" data-action="confirm-setup">CONFIRM SETUP <span class="button-arrow" aria-hidden="true">↗</span></button>
+          </div>
+        </section>
+
+        <section class="screen-view instructions-panel" data-screen="instructions" aria-labelledby="instructions-heading" hidden>
+          <button class="back-button" type="button" data-action="back-menu"><span aria-hidden="true">←</span> MAIN MENU</button>
+          <p class="eyebrow"><span class="eyebrow__line"></span>FIELD GUIDE</p>
+          <h2 class="screen-heading" id="instructions-heading">HOW TO <span>PLAY</span></h2>
+          <p class="screen-subtitle">Learn to read the light and shape the signal.</p>
+          <div class="guide-grid">
+            <article class="guide-card"><span class="guide-card__number">01</span><h3>READ THE PATTERN</h3><p>Study the luminous nodes and identify the target arrangement shown for each puzzle.</p></article>
+            <article class="guide-card"><span class="guide-card__number">02</span><h3>SHIFT THE ENERGY</h3><p>Use the controls presented in a level to rotate or redirect the active pieces.</p></article>
+            <article class="guide-card"><span class="guide-card__number">03</span><h3>ALIGN THE POLES</h3><p>Bring the field into harmony to complete the signal and move forward.</p></article>
+          </div>
+          <p class="guide-controls"><span>KEYBOARD</span> Arrow keys / WASD <i></i> <span>SELECT</span> Enter / Space</p>
+        </section>
+
+        <section class="screen-view settings-panel" data-screen="settings" aria-labelledby="settings-heading" hidden>
+          <button class="back-button" type="button" data-action="back-menu"><span aria-hidden="true">←</span> MAIN MENU</button>
+          <p class="eyebrow"><span class="eyebrow__line"></span>PERSONALIZE YOUR FIELD</p>
+          <h2 class="screen-heading" id="settings-heading">GAME <span>SETTINGS</span></h2>
+          <p class="screen-subtitle">Tune your experience, your way.</p>
+          <div class="settings-list">
+            <div class="setting-row"><div><h3>BACKGROUND MUSIC</h3><p>Soft ambient tones for the signal field</p></div><button class="toggle-button" type="button" data-setting="music" role="switch" aria-checked="true" aria-label="Background music"><span></span></button></div>
+            <div class="setting-row"><div><h3>SOUND EFFECTS</h3><p>Subtle audio feedback for menu actions</p></div><button class="toggle-button" type="button" data-setting="soundEffects" role="switch" aria-checked="true" aria-label="Sound effects"><span></span></button></div>
+            <div class="setting-row"><div><h3>VIBRATION</h3><p id="vibration-note">Haptic feedback on supported devices</p></div><button class="toggle-button" type="button" data-setting="vibration" role="switch" aria-checked="true" aria-label="Vibration"><span></span></button></div>
+            <div class="setting-row"><div><h3>SCREEN SHAKE</h3><p>Light impact feedback on selections</p></div><button class="toggle-button" type="button" data-setting="screenShake" role="switch" aria-checked="true" aria-label="Screen shake"><span></span></button></div>
+            <div class="setting-row"><div><h3>FLOATING PARTICLES</h3><p>Ambient energy drifting through the field</p></div><button class="toggle-button" type="button" data-setting="particles" role="switch" aria-checked="true" aria-label="Floating particles"><span></span></button></div>
+            <div class="setting-row"><div><h3>MOTION EFFECTS</h3><p>Animated lighting, rings, and transitions</p></div><button class="toggle-button" type="button" data-setting="motion" role="switch" aria-checked="true" aria-label="Motion effects"><span></span></button></div>
+            <label class="setting-range-row" for="volume-slider"><span><strong>MASTER VOLUME</strong><small>Music and interface sound effects</small></span><input id="volume-slider" data-setting-range="volume" type="range" min="0" max="100" value="35"><output id="volume-value" for="volume-slider">35%</output></label>
+            <label class="setting-range-row" for="brightness-slider"><span><strong>BRIGHTNESS</strong><small>Adjust the glow of the game display</small></span><input id="brightness-slider" data-setting-range="brightness" type="range" min="70" max="130" value="100"><output id="brightness-value" for="brightness-slider">100%</output></label>
+          </div>
+          <div class="settings-footer"><p class="settings-saved" id="settings-saved" role="status" aria-live="polite">SETTINGS SAVED AUTOMATICALLY</p><button class="reset-button" type="button" data-action="reset-settings">RESET SETTINGS</button></div>
+        </section>
       </div>
       <div class="corner-mark corner-mark--top-left" aria-hidden="true"></div>
       <div class="corner-mark corner-mark--top-right" aria-hidden="true"></div>

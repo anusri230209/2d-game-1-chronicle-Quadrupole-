@@ -3,15 +3,327 @@
 
   const canvas = document.querySelector('#particle-field');
   const context = canvas?.getContext('2d');
+  const shell = document.querySelector('.game-shell');
+  const gameStage = document.querySelector('.game-stage');
+  const introView = document.querySelector('#intro-view');
+  const menuView = document.querySelector('#menu-view');
+  const screens = [...document.querySelectorAll('.screen-view')];
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const settingsKey = 'illuminated-quadarpole-settings';
+  const defaultSettings = {
+    music: true,
+    soundEffects: true,
+    volume: 35,
+    vibration: true,
+    screenShake: true,
+    brightness: 100,
+    particles: true,
+    motion: !reducedMotion.matches
+  };
+  let settings = { ...defaultSettings };
+  let animationsEnabled = settings.motion && !reducedMotion.matches;
+  let introTimer;
+  let audioContext = null;
+  let musicBus = null;
+  let musicTimer = null;
+  let musicNoteIndex = 0;
+  let activeMusicNotes = new Set();
+  let shakeTimer = 0;
+  let feedbackTimer = 0;
+  let animationFrame = 0;
+  const vibrationSupported = typeof navigator.vibrate === 'function';
+
+  try {
+    const savedSettings = JSON.parse(localStorage.getItem(settingsKey) || '{}');
+    settings = { ...defaultSettings };
+    for (const key of ['music', 'soundEffects', 'vibration', 'screenShake', 'particles', 'motion']) {
+      if (typeof savedSettings[key] === 'boolean') settings[key] = savedSettings[key];
+    }
+    if (Number.isFinite(savedSettings.volume)) settings.volume = Math.min(100, Math.max(0, savedSettings.volume));
+    if (Number.isFinite(savedSettings.brightness)) settings.brightness = Math.min(130, Math.max(70, savedSettings.brightness));
+  } catch {
+    settings = { ...defaultSettings };
+  }
+
+  animationsEnabled = settings.motion && !reducedMotion.matches;
+  shell?.classList.toggle('motion-reduced', !animationsEnabled);
+  shell?.style.setProperty('--game-brightness', String(settings.brightness / 100));
+
+  function getAudioContext() {
+    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextConstructor) return null;
+
+    try {
+      audioContext ||= new AudioContextConstructor();
+      if (audioContext.state === 'suspended') void audioContext.resume().catch(() => {});
+      return audioContext;
+    } catch {
+      return null;
+    }
+  }
+
+  function playMusicNote() {
+    if (!audioContext || !musicBus || !settings.music || document.hidden) return;
+    const notes = [220, 277.18, 329.63, 440, 329.63, 277.18, 246.94, 369.99];
+    const now = audioContext.currentTime;
+    const oscillator = audioContext.createOscillator();
+    const envelope = audioContext.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(notes[musicNoteIndex % notes.length], now);
+    envelope.gain.setValueAtTime(0.0001, now);
+    envelope.gain.exponentialRampToValueAtTime(0.16, now + 0.045);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.78);
+    oscillator.connect(envelope);
+    envelope.connect(musicBus);
+    oscillator.onended = () => {
+      activeMusicNotes.delete(oscillator);
+      oscillator.disconnect();
+      envelope.disconnect();
+    };
+    activeMusicNotes.add(oscillator);
+    oscillator.start(now);
+    oscillator.stop(now + 0.8);
+    musicNoteIndex += 1;
+  }
+
+  function startMusic() {
+    if (!settings.music || document.hidden) return;
+    const audio = getAudioContext();
+    if (!audio) return;
+    if (!musicBus) {
+      musicBus = audio.createGain();
+      musicBus.connect(audio.destination);
+    }
+    musicBus.gain.setTargetAtTime((settings.volume / 100) * 0.12, audio.currentTime, 0.08);
+    if (!musicTimer) {
+      playMusicNote();
+      musicTimer = window.setInterval(playMusicNote, 820);
+    }
+  }
+
+  function stopMusic() {
+    window.clearInterval(musicTimer);
+    musicTimer = null;
+    for (const note of activeMusicNotes) {
+      try { note.stop(); } catch { /* The note may already have ended. */ }
+    }
+    activeMusicNotes.clear();
+    if (musicBus && audioContext) {
+      musicBus.gain.setTargetAtTime(0.0001, audioContext.currentTime, 0.04);
+    }
+  }
+
+  function playSoundEffect() {
+    if (!settings.soundEffects || settings.volume <= 0) return;
+    const audio = getAudioContext();
+    if (!audio) return;
+    const now = audio.currentTime;
+    const oscillator = audio.createOscillator();
+    const envelope = audio.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(480, now);
+    oscillator.frequency.exponentialRampToValueAtTime(720, now + 0.065);
+    envelope.gain.setValueAtTime(0.0001, now);
+    envelope.gain.exponentialRampToValueAtTime((settings.volume / 100) * 0.055, now + 0.008);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+    oscillator.connect(envelope);
+    envelope.connect(audio.destination);
+    oscillator.onended = () => {
+      oscillator.disconnect();
+      envelope.disconnect();
+    };
+    oscillator.start(now);
+    oscillator.stop(now + 0.1);
+  }
+
+  function triggerVibration() {
+    if (!settings.vibration || !vibrationSupported) return;
+    try { navigator.vibrate(12); } catch { /* Unsupported implementations should not block play. */ }
+  }
+
+  function triggerScreenShake() {
+    if (!settings.screenShake || !animationsEnabled) return;
+    const stage = document.querySelector('.game-stage');
+    if (!stage) return;
+    window.clearTimeout(shakeTimer);
+    stage.classList.remove('is-shaking');
+    void stage.offsetWidth;
+    stage.classList.add('is-shaking');
+    shakeTimer = window.setTimeout(() => stage.classList.remove('is-shaking'), 380);
+  }
+
+  function showSettingsFeedback(message = 'SETTINGS SAVED AUTOMATICALLY') {
+    const feedback = document.querySelector('#settings-saved');
+    if (!feedback) return;
+    feedback.textContent = message;
+    feedback.classList.remove('is-confirmed');
+    void feedback.offsetWidth;
+    feedback.classList.add('is-confirmed');
+    window.clearTimeout(feedbackTimer);
+    feedbackTimer = window.setTimeout(() => feedback.classList.remove('is-confirmed'), 700);
+  }
+
+  function persistSettings() {
+    try {
+      localStorage.setItem(settingsKey, JSON.stringify(settings));
+    } catch {
+      // Settings still work for this session when storage is unavailable.
+    }
+  }
+
+  function showScreen(name) {
+    screens.forEach((screen) => {
+      screen.hidden = screen.dataset.screen !== name;
+    });
+    menuView.hidden = false;
+    menuView.scrollTop = 0;
+    menuView.classList.remove('is-entering');
+    requestAnimationFrame(() => menuView.classList.add('is-entering'));
+  }
+
+  function enterMenu() {
+    if (!introView || !menuView || !introView.isConnected || introView.hidden) return;
+    window.clearTimeout(introTimer);
+    introView.classList.add('is-exiting');
+    window.setTimeout(() => {
+      introView.hidden = true;
+      gameStage?.classList.add('menu-active');
+      menuView.hidden = false;
+      showScreen('menu');
+    }, animationsEnabled ? 620 : 0);
+  }
+
+  if (introView && menuView) {
+    introTimer = window.setTimeout(enterMenu, animationsEnabled ? 5200 : 500);
+  }
+
+  document.addEventListener('click', (event) => {
+    const clickedButton = event.target.closest('button');
+    if (clickedButton) {
+      if (settings.music && clickedButton.dataset.setting !== 'music') startMusic();
+      if (settings.soundEffects) playSoundEffect();
+      triggerVibration();
+      triggerScreenShake();
+    }
+
+    const actionButton = event.target.closest('[data-action]');
+    if (actionButton) {
+      const { action } = actionButton.dataset;
+      if (action === 'open-setup') showScreen('setup');
+      if (action === 'open-instructions') showScreen('instructions');
+      if (action === 'open-settings') {
+        syncSettingButtons();
+        showScreen('settings');
+      }
+      if (action === 'back-menu') showScreen('menu');
+      if (action === 'confirm-setup') {
+        const selected = document.querySelector('.level-card.is-selected');
+        const note = document.querySelector('#selection-note');
+        if (selected && note) note.textContent = `${selected.querySelector('span:nth-child(2)').textContent} setup saved`;
+        actionButton.classList.add('is-confirmed');
+        window.setTimeout(() => actionButton.classList.remove('is-confirmed'), 450);
+      }
+      if (action === 'reset-settings') {
+        settings = { ...defaultSettings };
+        animationsEnabled = settings.motion && !reducedMotion.matches;
+        persistSettings();
+        applySettings();
+        showSettingsFeedback('SETTINGS RESET TO DEFAULTS');
+        if (settings.soundEffects) playSoundEffect();
+      }
+    }
+
+    const levelButton = event.target.closest('.level-card');
+    if (levelButton) {
+      document.querySelectorAll('.level-card').forEach((card) => {
+        const selected = card === levelButton;
+        card.classList.toggle('is-selected', selected);
+        card.setAttribute('aria-pressed', String(selected));
+        card.querySelector('.level-card__status').textContent = selected ? 'SELECTED' : 'SIGNAL';
+      });
+      const note = document.querySelector('#selection-note');
+      if (note) note.textContent = `${levelButton.querySelector('span:nth-child(2)').textContent} selected`;
+    }
+
+    const settingButton = event.target.closest('[data-setting]');
+    if (settingButton && !settingButton.disabled) {
+      const settingName = settingButton.dataset.setting;
+      settings[settingName] = !settings[settingName];
+      animationsEnabled = settings.motion && !reducedMotion.matches;
+      applySettings();
+      persistSettings();
+      showSettingsFeedback();
+      if (settingName === 'music') settings.music ? startMusic() : stopMusic();
+      if (settingName === 'soundEffects' && settings.soundEffects) playSoundEffect();
+      if (settingName === 'vibration') triggerVibration();
+    }
+  });
+
+  document.addEventListener('input', (event) => {
+    const range = event.target.closest('[data-setting-range]');
+    if (!range) return;
+    const settingName = range.dataset.settingRange;
+    const numericValue = Number(range.value);
+    settings[settingName] = numericValue;
+
+    const output = document.querySelector(`#${settingName}-value`);
+    if (output) output.value = `${numericValue}%`;
+    if (settingName === 'brightness') shell?.style.setProperty('--game-brightness', String(numericValue / 100));
+    if (settingName === 'volume' && musicBus && audioContext) {
+      musicBus.gain.setTargetAtTime((numericValue / 100) * 0.12, audioContext.currentTime, 0.04);
+    }
+
+    persistSettings();
+    showSettingsFeedback();
+  });
+
+  function syncSettingButtons() {
+    document.querySelectorAll('[data-setting]').forEach((button) => {
+      const supported = button.dataset.setting !== 'vibration' || vibrationSupported;
+      button.disabled = !supported;
+      button.setAttribute('aria-checked', String(supported && Boolean(settings[button.dataset.setting])));
+    });
+
+    const vibrationNote = document.querySelector('#vibration-note');
+    if (vibrationNote) vibrationNote.textContent = vibrationSupported
+      ? 'Haptic feedback on supported devices'
+      : 'Not available on this device or browser';
+
+    for (const settingName of ['volume', 'brightness']) {
+      const input = document.querySelector(`[data-setting-range="${settingName}"]`);
+      const output = document.querySelector(`#${settingName}-value`);
+      if (input) input.value = String(settings[settingName]);
+      if (output) output.value = `${settings[settingName]}%`;
+    }
+  }
+
+  function applySettings() {
+    animationsEnabled = settings.motion && !reducedMotion.matches;
+    shell?.classList.toggle('motion-reduced', !animationsEnabled);
+    shell?.style.setProperty('--game-brightness', String(settings.brightness / 100));
+    syncSettingButtons();
+
+    if (canvas) canvas.hidden = !settings.particles;
+    if (settings.music) startMusic();
+    else stopMusic();
+    if (musicBus && audioContext) {
+      musicBus.gain.setTargetAtTime((settings.volume / 100) * 0.12, audioContext.currentTime, 0.05);
+    }
+
+    if (typeof drawFrame === 'function') {
+      window.cancelAnimationFrame(animationFrame);
+      drawFrame(animationsEnabled);
+    }
+  }
+
+  syncSettingButtons();
 
   if (!canvas || !context) return;
 
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const particleColors = ['126, 177, 255', '158, 97, 255', '81, 228, 242'];
   let particles = [];
   let width = 0;
   let height = 0;
-  let animationFrame = 0;
 
   function createParticle() {
     return {
@@ -61,7 +373,7 @@
       }
       context.shadowBlur = 0;
 
-      if (animate && !reducedMotion.matches) {
+      if (animate && animationsEnabled) {
         particle.x += particle.drift;
         particle.y -= particle.rise;
         if (particle.y < -4) {
@@ -73,23 +385,31 @@
       }
     }
 
-    if (animate && !reducedMotion.matches && !document.hidden) {
+    if (animate && animationsEnabled && settings.particles && !document.hidden) {
       animationFrame = window.requestAnimationFrame(() => drawFrame(true));
     }
   }
 
   function handleVisibilityChange() {
     window.cancelAnimationFrame(animationFrame);
-    if (!document.hidden) drawFrame(true);
+    if (document.hidden) stopMusic();
+    else {
+      if (settings.music) startMusic();
+      drawFrame(animationsEnabled);
+    }
   }
 
   window.addEventListener('resize', resizeCanvas, { passive: true });
   document.addEventListener('visibilitychange', handleVisibilityChange);
-  reducedMotion.addEventListener?.('change', () => {
+  reducedMotion.addEventListener?.('change', (event) => {
+    if (event.matches) animationsEnabled = false;
+    else animationsEnabled = settings.motion;
+    shell?.classList.toggle('motion-reduced', !animationsEnabled);
     window.cancelAnimationFrame(animationFrame);
-    drawFrame(!reducedMotion.matches);
+    drawFrame(animationsEnabled);
   });
 
+  canvas.hidden = !settings.particles;
   resizeCanvas();
-  if (!reducedMotion.matches) drawFrame(true);
+  if (animationsEnabled) drawFrame(true);
 })();
