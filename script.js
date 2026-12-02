@@ -68,44 +68,51 @@
       { type: 'block', x: 25, y: 43, color: 'violet' },
       { type: 'orb', x: 75, y: 25, color: 'pink' },
       { type: 'ring', x: 76, y: 70, color: 'gold' },
-      { type: 'barrier', x: 31, y: 76, color: 'blue', angle: -28 }
+      { type: 'barrier', x: 31, y: 76, color: 'blue', angle: -28 },
+      { type: 'platform', x: 19, y: 27, color: 'cyan' }
     ],
     2: [
       { type: 'orb', x: 23, y: 58, color: 'cyan' },
       { type: 'barrier', x: 73, y: 38, color: 'violet', angle: 34 },
       { type: 'ring', x: 68, y: 77, color: 'pink' },
-      { type: 'block', x: 81, y: 61, color: 'gold' }
+      { type: 'block', x: 81, y: 61, color: 'gold' },
+      { type: 'platform', x: 80, y: 26, color: 'pink' }
     ],
     3: [
       { type: 'ring', x: 24, y: 35, color: 'pink' },
       { type: 'block', x: 76, y: 28, color: 'cyan' },
       { type: 'orb', x: 29, y: 76, color: 'gold' },
-      { type: 'barrier', x: 71, y: 67, color: 'violet', angle: -42 }
+      { type: 'barrier', x: 71, y: 67, color: 'violet', angle: -42 },
+      { type: 'platform', x: 19, y: 53, color: 'blue' }
     ],
     4: [
       { type: 'barrier', x: 24, y: 51, color: 'cyan', angle: 22 },
       { type: 'orb', x: 76, y: 43, color: 'gold' },
       { type: 'block', x: 36, y: 77, color: 'pink' },
-      { type: 'ring', x: 74, y: 77, color: 'blue' }
+      { type: 'ring', x: 74, y: 77, color: 'blue' },
+      { type: 'platform', x: 80, y: 25, color: 'pink' }
     ],
     5: [
       { type: 'block', x: 23, y: 62, color: 'gold' },
       { type: 'ring', x: 72, y: 27, color: 'violet' },
       { type: 'barrier', x: 70, y: 69, color: 'pink', angle: 52 },
-      { type: 'orb', x: 33, y: 33, color: 'cyan' }
+      { type: 'orb', x: 33, y: 33, color: 'cyan' },
+      { type: 'platform', x: 19, y: 26, color: 'blue' }
     ],
     6: [
       { type: 'orb', x: 25, y: 28, color: 'blue' },
       { type: 'barrier', x: 76, y: 50, color: 'gold', angle: -18 },
       { type: 'ring', x: 29, y: 74, color: 'cyan' },
-      { type: 'block', x: 73, y: 78, color: 'violet' }
+      { type: 'block', x: 73, y: 78, color: 'violet' },
+      { type: 'platform', x: 80, y: 27, color: 'pink' }
     ],
     7: [
       { type: 'ring', x: 24, y: 42, color: 'gold' },
       { type: 'barrier', x: 73, y: 30, color: 'pink', angle: 38 },
       { type: 'orb', x: 28, y: 77, color: 'violet' },
       { type: 'block', x: 77, y: 66, color: 'cyan' },
-      { type: 'barrier', x: 51, y: 81, color: 'blue', angle: -12 }
+      { type: 'barrier', x: 51, y: 81, color: 'blue', angle: -12 },
+      { type: 'platform', x: 18, y: 57, color: 'cyan' }
     ]
   };
   let tutorialStep = 0;
@@ -134,6 +141,7 @@
   let gameOver = false;
   const activeCollisions = new Set();
   const overlappingObstacles = new Set();
+  let obstaclePreviousPositions = new WeakMap();
   let feedbackTimer = 0;
   let animationFrame = 0;
   let movementFrame = 0;
@@ -374,11 +382,28 @@
     const layout = obstacleLayouts[level] || obstacleLayouts[1];
     overlappingObstacles.clear();
     activeCollisions.clear();
+    obstaclePreviousPositions = new WeakMap();
     field.replaceChildren(...layout.map((obstacle, index) => {
       const element = document.createElement('span');
       element.className = `arena-obstacle arena-obstacle--${obstacle.type} obstacle-color--${obstacle.color}`;
       element.dataset.obstacleId = `level-${level}-hazard-${index + 1}`;
       element.dataset.obstacleType = obstacle.type;
+      element.dataset.baseX = String(obstacle.x);
+      element.dataset.baseY = String(obstacle.y);
+      const motionModes = obstacle.type === 'orb'
+        ? ['diagonal', 'orbit', 'horizontal']
+        : obstacle.type === 'ring'
+          ? ['float', 'vertical']
+          : obstacle.type === 'barrier'
+            ? ['horizontal', 'vertical']
+            : obstacle.type === 'platform'
+              ? ['float', 'diagonal']
+              : ['diagonal', 'horizontal', 'vertical'];
+      element.dataset.motionMode = motionModes[(index + level - 1) % motionModes.length];
+      const difficulty = (level - 1) / 6;
+      element.dataset.motionAmplitude = String(2.1 + difficulty * 1.8 + (index % 2) * 0.35);
+      element.dataset.motionSpeed = String(0.00052 + difficulty * 0.00024 + (index % 3) * 0.000055);
+      element.dataset.motionPhase = String(index * 1.73 + level * 0.91);
       element.style.left = `${obstacle.x}%`;
       element.style.top = `${obstacle.y}%`;
       if (obstacle.angle) element.style.setProperty('--obstacle-angle', `${obstacle.angle}deg`);
@@ -388,6 +413,45 @@
       element.append(visual);
       return element;
     }));
+  }
+
+  function updateMovingObstacles(time) {
+    const field = document.querySelector('#obstacle-field');
+    const platform = document.querySelector('.arena-platform');
+    if (!field || !platform) return;
+    const width = platform.clientWidth;
+    const height = platform.clientHeight;
+    const levelDifficulty = (gameState.level - 1) / 6;
+    const motionTime = animationsEnabled ? time : 0;
+
+    field.querySelectorAll('.arena-obstacle').forEach((obstacle) => {
+      const baseX = Number(obstacle.dataset.baseX);
+      const baseY = Number(obstacle.dataset.baseY);
+      const amplitude = Number(obstacle.dataset.motionAmplitude);
+      const speed = Number(obstacle.dataset.motionSpeed) * (0.78 + levelDifficulty * 0.28);
+      const phase = Number(obstacle.dataset.motionPhase);
+      const angle = motionTime * speed + phase;
+      const mode = obstacle.dataset.motionMode;
+      let offsetX = 0;
+      let offsetY = 0;
+
+      if (mode === 'horizontal') offsetX = Math.sin(angle) * amplitude;
+      else if (mode === 'vertical') offsetY = Math.sin(angle) * amplitude;
+      else if (mode === 'orbit' || mode === 'diagonal') {
+        offsetX = Math.cos(angle) * amplitude;
+        offsetY = Math.sin(angle * (mode === 'orbit' ? 1 : 0.72)) * amplitude * 0.72;
+      } else {
+        offsetX = Math.sin(angle * 0.62) * amplitude * 0.65;
+        offsetY = Math.cos(angle) * amplitude;
+      }
+
+      const x = Math.min(93, Math.max(7, baseX + offsetX));
+      const y = Math.min(91, Math.max(9, baseY + offsetY));
+      obstacle.style.left = `${x}%`;
+      obstacle.style.top = `${y}%`;
+      obstacle.dataset.currentX = String((x / 100) * width);
+      obstacle.dataset.currentY = String((y / 100) * height);
+    });
   }
 
   function setLevel(level, resetRun = false) {
@@ -591,16 +655,11 @@
     player.style.top = `${playerMotion.y}px`;
   }
 
-  function isPlayerTouchingObstacle(obstacle, playerRadius) {
+  function isPlayerTouchingObstacle(obstacle, playerX, playerY, obstacleX, obstacleY, playerRadius) {
     const type = obstacle.dataset.obstacleType;
     const bounds = obstacle.getBoundingClientRect();
-    const platform = document.querySelector('.arena-platform');
-    const platformBounds = platform?.getBoundingClientRect();
-    if (!platformBounds) return false;
-    const centerX = bounds.left + bounds.width / 2 - platformBounds.left;
-    const centerY = bounds.top + bounds.height / 2 - platformBounds.top;
-    const dx = playerMotion.x - centerX;
-    const dy = playerMotion.y - centerY;
+    const dx = playerX - obstacleX;
+    const dy = playerY - obstacleY;
 
     if (type === 'orb') {
       return Math.hypot(dx, dy) <= Math.min(bounds.width, bounds.height) / 2 + playerRadius;
@@ -624,23 +683,48 @@
       return nearestX * nearestX + nearestY * nearestY <= playerRadius * playerRadius;
     }
 
-    const halfWidth = bounds.width / 2;
-    const halfHeight = bounds.height / 2;
+    const halfWidth = obstacle.offsetWidth / 2;
+    const halfHeight = obstacle.offsetHeight / 2;
     const nearestX = Math.max(0, Math.abs(dx) - halfWidth);
     const nearestY = Math.max(0, Math.abs(dy) - halfHeight);
     return nearestX * nearestX + nearestY * nearestY <= playerRadius * playerRadius;
   }
 
-  function checkObstacleCollisions() {
+  function checkObstacleCollisions(previousPlayerX = playerMotion.x, previousPlayerY = playerMotion.y) {
     const { arena, player } = getMovementElements();
     if (!arena || arena.hidden || !player || gameOver) return;
+    const platform = document.querySelector('.arena-platform');
+    if (!platform) return;
     const playerRadius = Math.max(12, Math.min(player.offsetWidth * 0.24, player.offsetHeight * 0.2));
     const currentContacts = new Set();
 
     document.querySelectorAll('#obstacle-field .arena-obstacle').forEach((obstacle) => {
       const id = obstacle.dataset.obstacleId;
       if (!id) return;
-      if (isPlayerTouchingObstacle(obstacle, playerRadius)) {
+      const bounds = obstacle.getBoundingClientRect();
+      const platformBounds = platform.getBoundingClientRect();
+      const currentX = bounds.left + bounds.width / 2 - platformBounds.left;
+      const currentY = bounds.top + bounds.height / 2 - platformBounds.top;
+      const previousObstacle = obstaclePreviousPositions.get(obstacle) || { x: currentX, y: currentY };
+      const travel = Math.hypot(playerMotion.x - previousPlayerX, playerMotion.y - previousPlayerY)
+        + Math.hypot(currentX - previousObstacle.x, currentY - previousObstacle.y);
+      const sampleCount = Math.min(12, Math.max(1, Math.ceil(travel / Math.max(7, playerRadius * 0.55))));
+      let touching = false;
+
+      for (let sample = 0; sample <= sampleCount; sample += 1) {
+        const progress = sample / sampleCount;
+        const playerX = previousPlayerX + (playerMotion.x - previousPlayerX) * progress;
+        const playerY = previousPlayerY + (playerMotion.y - previousPlayerY) * progress;
+        const obstacleX = previousObstacle.x + (currentX - previousObstacle.x) * progress;
+        const obstacleY = previousObstacle.y + (currentY - previousObstacle.y) * progress;
+        if (isPlayerTouchingObstacle(obstacle, playerX, playerY, obstacleX, obstacleY, playerRadius)) {
+          touching = true;
+          break;
+        }
+      }
+
+      obstaclePreviousPositions.set(obstacle, { x: currentX, y: currentY });
+      if (touching) {
         currentContacts.add(id);
         if (!overlappingObstacles.has(id)) {
           overlappingObstacles.add(id);
@@ -673,6 +757,7 @@
     lastDashLabel = '';
     movementLastTime = 0;
     player.classList.remove('is-moving', 'is-dashing');
+    updateMovingObstacles(performance.now());
     clampPlayerPosition();
     checkObstacleCollisions();
     movementFrame = window.requestAnimationFrame(updatePlayerMovement);
@@ -709,6 +794,9 @@
 
     const dt = movementLastTime ? Math.min((time - movementLastTime) / 1000, 0.04) : 0;
     movementLastTime = time;
+    const previousPlayerX = playerMotion.x;
+    const previousPlayerY = playerMotion.y;
+    updateMovingObstacles(time);
     let inputX = Number(movementKeys.has('ArrowRight') || movementKeys.has('KeyD')) - Number(movementKeys.has('ArrowLeft') || movementKeys.has('KeyA'));
     let inputY = Number(movementKeys.has('ArrowDown') || movementKeys.has('KeyS')) - Number(movementKeys.has('ArrowUp') || movementKeys.has('KeyW'));
     const inputLength = Math.hypot(inputX, inputY);
@@ -737,7 +825,7 @@
     playerMotion.x += playerMotion.vx * dt;
     playerMotion.y += playerMotion.vy * dt;
     clampPlayerPosition();
-    checkObstacleCollisions();
+    checkObstacleCollisions(previousPlayerX, previousPlayerY);
 
     const moving = Math.hypot(playerMotion.vx, playerMotion.vy) > 24;
     player.classList.toggle('is-moving', moving);
