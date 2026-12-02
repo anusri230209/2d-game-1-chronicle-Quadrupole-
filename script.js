@@ -69,42 +69,48 @@
       { type: 'orb', x: 75, y: 25, color: 'pink' },
       { type: 'ring', x: 76, y: 70, color: 'gold' },
       { type: 'barrier', x: 31, y: 76, color: 'blue', angle: -28 },
-      { type: 'platform', x: 19, y: 27, color: 'cyan' }
+      { type: 'platform', x: 19, y: 27, color: 'cyan' },
+      { type: 'laser', orientation: 'horizontal', x: 50, y: 59, color: 'red' }
     ],
     2: [
       { type: 'orb', x: 23, y: 58, color: 'cyan' },
       { type: 'barrier', x: 73, y: 38, color: 'violet', angle: 34 },
       { type: 'ring', x: 68, y: 77, color: 'pink' },
       { type: 'block', x: 81, y: 61, color: 'gold' },
-      { type: 'platform', x: 80, y: 26, color: 'pink' }
+      { type: 'platform', x: 80, y: 26, color: 'pink' },
+      { type: 'laser', orientation: 'vertical', x: 52, y: 80, color: 'cyan' }
     ],
     3: [
       { type: 'ring', x: 24, y: 35, color: 'pink' },
       { type: 'block', x: 76, y: 28, color: 'cyan' },
       { type: 'orb', x: 29, y: 76, color: 'gold' },
       { type: 'barrier', x: 71, y: 67, color: 'violet', angle: -42 },
-      { type: 'platform', x: 19, y: 53, color: 'blue' }
+      { type: 'platform', x: 19, y: 53, color: 'blue' },
+      { type: 'laser', orientation: 'rotating', x: 86, y: 45, color: 'purple' }
     ],
     4: [
       { type: 'barrier', x: 24, y: 51, color: 'cyan', angle: 22 },
       { type: 'orb', x: 76, y: 43, color: 'gold' },
       { type: 'block', x: 36, y: 77, color: 'pink' },
       { type: 'ring', x: 74, y: 77, color: 'blue' },
-      { type: 'platform', x: 80, y: 25, color: 'pink' }
+      { type: 'platform', x: 80, y: 25, color: 'pink' },
+      { type: 'laser', orientation: 'horizontal', x: 50, y: 58, color: 'pink' }
     ],
     5: [
       { type: 'block', x: 23, y: 62, color: 'gold' },
       { type: 'ring', x: 72, y: 27, color: 'violet' },
       { type: 'barrier', x: 70, y: 69, color: 'pink', angle: 52 },
       { type: 'orb', x: 33, y: 33, color: 'cyan' },
-      { type: 'platform', x: 19, y: 26, color: 'blue' }
+      { type: 'platform', x: 19, y: 26, color: 'blue' },
+      { type: 'laser', orientation: 'rotating', x: 86, y: 45, color: 'cyan' }
     ],
     6: [
       { type: 'orb', x: 25, y: 28, color: 'blue' },
       { type: 'barrier', x: 76, y: 50, color: 'gold', angle: -18 },
       { type: 'ring', x: 29, y: 74, color: 'cyan' },
       { type: 'block', x: 73, y: 78, color: 'violet' },
-      { type: 'platform', x: 80, y: 27, color: 'pink' }
+      { type: 'platform', x: 80, y: 27, color: 'pink' },
+      { type: 'laser', orientation: 'vertical', x: 51, y: 80, color: 'red' }
     ],
     7: [
       { type: 'ring', x: 24, y: 42, color: 'gold' },
@@ -112,7 +118,9 @@
       { type: 'orb', x: 28, y: 77, color: 'violet' },
       { type: 'block', x: 77, y: 66, color: 'cyan' },
       { type: 'barrier', x: 51, y: 81, color: 'blue', angle: -12 },
-      { type: 'platform', x: 18, y: 57, color: 'cyan' }
+      { type: 'platform', x: 18, y: 57, color: 'cyan' },
+      { type: 'laser', orientation: 'rotating', x: 86, y: 45, color: 'purple' },
+      { type: 'laser', orientation: 'horizontal', x: 51, y: 68, color: 'pink' }
     ]
   };
   let tutorialStep = 0;
@@ -141,6 +149,7 @@
   let gameOver = false;
   const activeCollisions = new Set();
   const overlappingObstacles = new Set();
+  const damagedObstacleContacts = new Set();
   let obstaclePreviousPositions = new WeakMap();
   let feedbackTimer = 0;
   let animationFrame = 0;
@@ -382,15 +391,20 @@
     const layout = obstacleLayouts[level] || obstacleLayouts[1];
     overlappingObstacles.clear();
     activeCollisions.clear();
+    damagedObstacleContacts.clear();
     obstaclePreviousPositions = new WeakMap();
+    let laserIndex = 0;
     field.replaceChildren(...layout.map((obstacle, index) => {
       const element = document.createElement('span');
-      element.className = `arena-obstacle arena-obstacle--${obstacle.type} obstacle-color--${obstacle.color}`;
+      element.className = `arena-obstacle arena-obstacle--${obstacle.type}${obstacle.orientation ? ` laser-${obstacle.orientation}` : ''} obstacle-color--${obstacle.color}`;
       element.dataset.obstacleId = `level-${level}-hazard-${index + 1}`;
       element.dataset.obstacleType = obstacle.type;
+      if (obstacle.orientation) element.dataset.laserOrientation = obstacle.orientation;
       element.dataset.baseX = String(obstacle.x);
       element.dataset.baseY = String(obstacle.y);
-      const motionModes = obstacle.type === 'orb'
+      const motionModes = obstacle.type === 'laser'
+        ? ['horizontal', 'vertical']
+        : obstacle.type === 'orb'
         ? ['diagonal', 'orbit', 'horizontal']
         : obstacle.type === 'ring'
           ? ['float', 'vertical']
@@ -404,6 +418,18 @@
       element.dataset.motionAmplitude = String(2.1 + difficulty * 1.8 + (index % 2) * 0.35);
       element.dataset.motionSpeed = String(0.00052 + difficulty * 0.00024 + (index % 3) * 0.000055);
       element.dataset.motionPhase = String(index * 1.73 + level * 0.91);
+      if (obstacle.type === 'laser') {
+        const warningMs = 1800;
+        const activeMs = 1200;
+        const cooldownMs = Math.max(1400, 2400 - (level - 1) * 160);
+        element.dataset.laserWarningMs = String(warningMs);
+        element.dataset.laserActiveMs = String(activeMs);
+        element.dataset.laserCooldownMs = String(cooldownMs);
+        element.dataset.laserCycleStart = String(performance.now() + laserIndex * 1500);
+        laserIndex += 1;
+        element.dataset.laserState = 'warning';
+        element.classList.add('is-warning');
+      }
       element.style.left = `${obstacle.x}%`;
       element.style.top = `${obstacle.y}%`;
       if (obstacle.angle) element.style.setProperty('--obstacle-angle', `${obstacle.angle}deg`);
@@ -411,6 +437,17 @@
       visual.className = 'arena-obstacle__visual';
       visual.setAttribute('aria-hidden', 'true');
       element.append(visual);
+      if (obstacle.type === 'laser') {
+        const warning = document.createElement('span');
+        warning.className = 'laser-warning-indicator';
+        warning.textContent = '⚠';
+        warning.setAttribute('aria-hidden', 'true');
+        element.append(warning);
+        const sparks = document.createElement('span');
+        sparks.className = 'laser-sparks';
+        sparks.setAttribute('aria-hidden', 'true');
+        element.append(sparks);
+      }
       return element;
     }));
   }
@@ -451,6 +488,41 @@
       obstacle.style.top = `${y}%`;
       obstacle.dataset.currentX = String((x / 100) * width);
       obstacle.dataset.currentY = String((y / 100) * height);
+
+      if (obstacle.dataset.obstacleType === 'laser') {
+        const warningMs = Number(obstacle.dataset.laserWarningMs);
+        const activeMs = Number(obstacle.dataset.laserActiveMs);
+        const cooldownMs = Number(obstacle.dataset.laserCooldownMs);
+        const cycleMs = warningMs + activeMs + cooldownMs;
+        const elapsed = time - Number(obstacle.dataset.laserCycleStart);
+        const cyclePosition = elapsed < 0 ? 0 : elapsed % cycleMs;
+        let state = 'warning';
+        let phaseProgress = 0;
+
+        if (cyclePosition < warningMs) {
+          phaseProgress = cyclePosition / warningMs;
+        } else if (cyclePosition < warningMs + activeMs) {
+          state = 'active';
+          phaseProgress = (cyclePosition - warningMs) / activeMs;
+        } else {
+          state = 'cooling';
+          phaseProgress = (cyclePosition - warningMs - activeMs) / cooldownMs;
+        }
+
+        obstacle.dataset.laserState = state;
+        obstacle.style.setProperty('--laser-phase-progress', String(phaseProgress));
+        obstacle.classList.toggle('is-warning', state === 'warning');
+        obstacle.classList.toggle('is-active', state === 'active');
+        obstacle.classList.toggle('is-cooling', state === 'cooling');
+
+        let laserAngle = obstacle.dataset.laserOrientation === 'vertical' ? 90 : 0;
+        if (obstacle.dataset.laserOrientation === 'rotating') {
+          if (state === 'warning') laserAngle = -38 + phaseProgress * 76;
+          else if (state === 'active') laserAngle = 38;
+          else laserAngle = 38 - phaseProgress * 76;
+        }
+        obstacle.style.setProperty('--laser-angle', `${laserAngle}deg`);
+      }
     });
   }
 
@@ -463,6 +535,7 @@
     gameOver = false;
     activeCollisions.clear();
     overlappingObstacles.clear();
+    damagedObstacleContacts.clear();
     gameStage?.classList.remove('life-hit');
     gameStage?.classList.remove('is-ending');
     window.clearTimeout(damageFlashTimer);
@@ -547,7 +620,7 @@
     window.clearTimeout(damageFlashTimer);
     damageFlashTimer = window.setTimeout(() => gameStage?.classList.remove('life-hit'), 560);
     triggerScreenShake();
-    if (reason === 'incorrect') playSoundEffect();
+    playSoundEffect();
 
     if (gameState.lives === 0) {
       finishGameOver();
@@ -655,11 +728,24 @@
     player.style.top = `${playerMotion.y}px`;
   }
 
-  function isPlayerTouchingObstacle(obstacle, playerX, playerY, obstacleX, obstacleY, playerRadius) {
+  function isPlayerTouchingObstacle(obstacle, playerX, playerY, obstacleX, obstacleY, playerRadius, includeInactiveLaser = false) {
     const type = obstacle.dataset.obstacleType;
     const bounds = obstacle.getBoundingClientRect();
     const dx = playerX - obstacleX;
     const dy = playerY - obstacleY;
+
+    if (type === 'laser') {
+      if (!includeInactiveLaser && obstacle.dataset.laserState !== 'active') return false;
+      const angle = Number.parseFloat(obstacle.style.getPropertyValue('--laser-angle')) || 0;
+      const radians = angle * (Math.PI / 180);
+      const localX = Math.abs(dx * Math.cos(radians) + dy * Math.sin(radians));
+      const localY = Math.abs(-dx * Math.sin(radians) + dy * Math.cos(radians));
+      const halfWidth = obstacle.offsetWidth / 2;
+      const beamHalfHeight = Math.max(4, obstacle.offsetHeight / 2);
+      const nearestX = Math.max(0, localX - halfWidth);
+      const nearestY = Math.max(0, localY - beamHalfHeight);
+      return nearestX * nearestX + nearestY * nearestY <= playerRadius * playerRadius;
+    }
 
     if (type === 'orb') {
       return Math.hypot(dx, dy) <= Math.min(bounds.width, bounds.height) / 2 + playerRadius;
@@ -717,7 +803,7 @@
         const playerY = previousPlayerY + (playerMotion.y - previousPlayerY) * progress;
         const obstacleX = previousObstacle.x + (currentX - previousObstacle.x) * progress;
         const obstacleY = previousObstacle.y + (currentY - previousObstacle.y) * progress;
-        if (isPlayerTouchingObstacle(obstacle, playerX, playerY, obstacleX, obstacleY, playerRadius)) {
+        if (isPlayerTouchingObstacle(obstacle, playerX, playerY, obstacleX, obstacleY, playerRadius, true)) {
           touching = true;
           break;
         }
@@ -726,9 +812,11 @@
       obstaclePreviousPositions.set(obstacle, { x: currentX, y: currentY });
       if (touching) {
         currentContacts.add(id);
-        if (!overlappingObstacles.has(id)) {
-          overlappingObstacles.add(id);
-          reportCollision(id);
+        const alreadyOverlapping = overlappingObstacles.has(id);
+        overlappingObstacles.add(id);
+        const laserCanDamage = obstacle.dataset.obstacleType !== 'laser' || obstacle.dataset.laserState === 'active';
+        if (laserCanDamage && !damagedObstacleContacts.has(id) && (!alreadyOverlapping || obstacle.dataset.obstacleType === 'laser')) {
+          if (reportCollision(id)) damagedObstacleContacts.add(id);
         }
       }
     });
@@ -736,6 +824,7 @@
     overlappingObstacles.forEach((id) => {
       if (!currentContacts.has(id)) {
         overlappingObstacles.delete(id);
+        damagedObstacleContacts.delete(id);
         clearCollision(id);
       }
     });
