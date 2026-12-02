@@ -123,6 +123,46 @@
       { type: 'laser', orientation: 'horizontal', x: 51, y: 68, color: 'pink' }
     ]
   };
+  const crystalLayouts = {
+    1: [
+      { x: 50, y: 86, color: 'cyan', shape: 'shard', points: 100 },
+      { x: 89, y: 48, color: 'pink', shape: 'diamond', points: 150 },
+      { x: 10, y: 57, color: 'green', shape: 'hex', points: 100 }
+    ],
+    2: [
+      { x: 12, y: 34, color: 'gold', shape: 'diamond', points: 100 },
+      { x: 40, y: 48, color: 'purple', shape: 'shard', points: 150 },
+      { x: 90, y: 91, color: 'cyan', shape: 'hex', points: 100 }
+    ],
+    3: [
+      { x: 46, y: 88, color: 'green', shape: 'hex', points: 100 },
+      { x: 10, y: 63, color: 'pink', shape: 'shard', points: 150 },
+      { x: 55, y: 19, color: 'gold', shape: 'diamond', points: 200 }
+    ],
+    4: [
+      { x: 12, y: 84, color: 'cyan', shape: 'diamond', points: 100 },
+      { x: 48, y: 43, color: 'purple', shape: 'hex', points: 150 },
+      { x: 91, y: 29, color: 'pink', shape: 'shard', points: 200 }
+    ],
+    5: [
+      { x: 48, y: 89, color: 'gold', shape: 'hex', points: 100 },
+      { x: 10, y: 44, color: 'green', shape: 'diamond', points: 150 },
+      { x: 48, y: 51, color: 'cyan', shape: 'shard', points: 150 },
+      { x: 91, y: 87, color: 'pink', shape: 'hex', points: 200 }
+    ],
+    6: [
+      { x: 12, y: 51, color: 'pink', shape: 'shard', points: 100 },
+      { x: 42, y: 23, color: 'gold', shape: 'diamond', points: 150 },
+      { x: 90, y: 43, color: 'purple', shape: 'hex', points: 200 },
+      { x: 89, y: 91, color: 'green', shape: 'shard', points: 200 }
+    ],
+    7: [
+      { x: 12, y: 25, color: 'cyan', shape: 'diamond', points: 150 },
+      { x: 43, y: 91, color: 'gold', shape: 'hex', points: 200 },
+      { x: 92, y: 88, color: 'purple', shape: 'shard', points: 200 },
+      { x: 48, y: 43, color: 'green', shape: 'diamond', points: 250 }
+    ]
+  };
   let tutorialStep = 0;
   const defaultSettings = {
     music: true,
@@ -263,6 +303,37 @@
     };
     oscillator.start(now);
     oscillator.stop(now + 0.1);
+  }
+
+  function playCrystalSound() {
+    if (!settings.soundEffects || settings.volume <= 0) return;
+    const audio = getAudioContext();
+    if (!audio) return;
+    const now = audio.currentTime;
+    const master = audio.createGain();
+    master.gain.setValueAtTime((settings.volume / 100) * 0.34, now);
+    master.connect(audio.destination);
+
+    for (const [frequency, offset, duration] of [[660, 0, 0.2], [990, 0.055, 0.24], [1320, 0.11, 0.3]]) {
+      const oscillator = audio.createOscillator();
+      const envelope = audio.createGain();
+      const start = now + offset;
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(frequency, start);
+      oscillator.frequency.exponentialRampToValueAtTime(frequency * 1.18, start + duration);
+      envelope.gain.setValueAtTime(0.0001, start);
+      envelope.gain.exponentialRampToValueAtTime(0.2, start + 0.012);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      oscillator.connect(envelope);
+      envelope.connect(master);
+      oscillator.onended = () => {
+        oscillator.disconnect();
+        envelope.disconnect();
+      };
+      oscillator.start(start);
+      oscillator.stop(start + duration + 0.015);
+    }
+    window.setTimeout(() => master.disconnect(), 480);
   }
 
   function playGameOverSound() {
@@ -526,6 +597,76 @@
     });
   }
 
+  function renderLevelCrystals(level) {
+    const field = document.querySelector('#crystal-field');
+    if (!field) return;
+    const placements = crystalLayouts[level] || crystalLayouts[1];
+    field.replaceChildren(...placements.map((crystal, index) => {
+      const element = document.createElement('span');
+      element.className = `energy-crystal energy-crystal--${crystal.shape} crystal-color--${crystal.color}`;
+      element.dataset.crystalId = `level-${level}-crystal-${index + 1}`;
+      element.dataset.points = String(crystal.points);
+      element.style.left = `${crystal.x}%`;
+      element.style.top = `${crystal.y}%`;
+
+      const halo = document.createElement('span');
+      halo.className = 'crystal-halo';
+      const gem = document.createElement('span');
+      gem.className = 'crystal-gem';
+      const particles = ['one', 'two', 'three', 'four'].map((name) => {
+        const spark = document.createElement('i');
+        spark.className = `crystal-spark crystal-spark--${name}`;
+        spark.setAttribute('aria-hidden', 'true');
+        return spark;
+      });
+      element.append(halo, gem, ...particles);
+      return element;
+    }));
+  }
+
+  function collectCrystal(crystal) {
+    if (!crystal || crystal.dataset.collected === 'true' || gameOver) return false;
+    crystal.dataset.collected = 'true';
+    crystal.classList.add('is-collected');
+    crystal.setAttribute('aria-hidden', 'true');
+    awardScore(Number(crystal.dataset.points) || 100);
+    playCrystalSound();
+    if (settings.vibration && vibrationSupported) {
+      try { navigator.vibrate(18); } catch { /* Unsupported implementations should not block play. */ }
+    }
+    window.dispatchEvent(new CustomEvent('game:crystal-collected', {
+      detail: { id: crystal.dataset.crystalId, points: Number(crystal.dataset.points) || 100, level: gameState.level }
+    }));
+    window.setTimeout(() => crystal.remove(), 600);
+    return true;
+  }
+
+  function checkCrystalCollections(previousPlayerX = playerMotion.x, previousPlayerY = playerMotion.y) {
+    const { arena, player } = getMovementElements();
+    const platform = document.querySelector('.arena-platform');
+    if (!arena || arena.hidden || gameOver || !player || !platform) return;
+    const platformBounds = platform.getBoundingClientRect();
+    const playerRadius = Math.max(12, Math.min(player.offsetWidth * 0.24, player.offsetHeight * 0.2));
+    const travel = Math.hypot(playerMotion.x - previousPlayerX, playerMotion.y - previousPlayerY);
+    const sampleCount = Math.min(14, Math.max(1, Math.ceil(travel / Math.max(7, playerRadius * 0.5))));
+
+    document.querySelectorAll('#crystal-field .energy-crystal:not([data-collected="true"])').forEach((crystal) => {
+      const bounds = crystal.getBoundingClientRect();
+      const crystalX = bounds.left + bounds.width / 2 - platformBounds.left;
+      const crystalY = bounds.top + bounds.height / 2 - platformBounds.top;
+      const crystalRadius = Math.max(bounds.width, bounds.height) * 0.34;
+      for (let sample = 0; sample <= sampleCount; sample += 1) {
+        const progress = sample / sampleCount;
+        const playerX = previousPlayerX + (playerMotion.x - previousPlayerX) * progress;
+        const playerY = previousPlayerY + (playerMotion.y - previousPlayerY) * progress;
+        if (Math.hypot(playerX - crystalX, playerY - crystalY) <= playerRadius + crystalRadius) {
+          collectCrystal(crystal);
+          break;
+        }
+      }
+    });
+  }
+
   function setLevel(level, resetRun = false) {
     const safeLevel = Math.min(7, Math.max(1, Math.floor(Number(level) || 1)));
     gameState.level = safeLevel;
@@ -563,6 +704,7 @@
     const levelCaption = document.querySelector('#arena-level-caption');
     if (arena) arena.dataset.level = String(safeLevel);
     renderLevelObstacles(safeLevel);
+    renderLevelCrystals(safeLevel);
     if (heading) {
       const words = levelName.split(' ');
       const headingLead = words.length > 1 ? words.slice(0, -1).join(' ') : 'THE';
@@ -849,6 +991,7 @@
     updateMovingObstacles(performance.now());
     clampPlayerPosition();
     checkObstacleCollisions();
+    checkCrystalCollections();
     movementFrame = window.requestAnimationFrame(updatePlayerMovement);
   }
 
@@ -915,6 +1058,7 @@
     playerMotion.y += playerMotion.vy * dt;
     clampPlayerPosition();
     checkObstacleCollisions(previousPlayerX, previousPlayerY);
+    checkCrystalCollections(previousPlayerX, previousPlayerY);
 
     const moving = Math.hypot(playerMotion.vx, playerMotion.vy) > 24;
     player.classList.toggle('is-moving', moving);
