@@ -195,6 +195,9 @@
   let animationFrame = 0;
   let movementFrame = 0;
   let movementLastTime = 0;
+  let worldMotionClock = performance.now();
+  let slowMotionUntil = 0;
+  let cinematicTimer = 0;
   let dashReadyAt = 0;
   let lastDashLabel = '';
   const movementKeys = new Set();
@@ -404,6 +407,69 @@
     while (layer.children.length >= 4) layer.firstElementChild.remove();
     layer.append(effect);
     window.setTimeout(() => effect.remove(), 850);
+  }
+
+  function spawnCinematicLightning(count = 1) {
+    if (!animationsEnabled) return;
+    const layer = document.querySelector('#cinematic-effects');
+    if (!layer) return;
+    const colors = ['cyan', 'pink', 'purple', 'gold'];
+    for (let index = 0; index < count; index += 1) {
+      const bolt = document.createElement('span');
+      bolt.className = `cinematic-lightning cinematic-lightning--${colors[(Math.random() * colors.length) | 0]}`;
+      bolt.style.left = `${15 + Math.random() * 70}%`;
+      bolt.style.top = `${16 + Math.random() * 68}%`;
+      bolt.style.setProperty('--bolt-rotation', `${-32 + Math.random() * 64}deg`);
+      layer.append(bolt);
+      window.setTimeout(() => bolt.remove(), 360);
+    }
+  }
+
+  function spawnRainbowBurst() {
+    if (!animationsEnabled) return;
+    const layer = document.querySelector('#impact-effects');
+    if (!layer) return;
+    const burst = document.createElement('span');
+    burst.className = 'impact-burst impact-burst--crystal';
+    burst.style.left = `${playerMotion.x}px`;
+    burst.style.top = `${playerMotion.y}px`;
+    const wave = document.createElement('i');
+    wave.className = 'impact-shockwave impact-shockwave--one';
+    const innerWave = document.createElement('i');
+    innerWave.className = 'impact-shockwave impact-shockwave--two';
+    burst.append(wave, innerWave);
+
+    const fragments = document.createDocumentFragment();
+    for (let index = 0; index < 14; index += 1) {
+      const fragment = document.createElement('i');
+      const angle = (Math.PI * 2 * index / 14) + (Math.random() - 0.5) * 0.28;
+      const distance = 25 + Math.random() * 35;
+      fragment.className = 'impact-fragment impact-fragment--magic';
+      fragment.style.setProperty('--fragment-x', `${Math.cos(angle) * distance}px`);
+      fragment.style.setProperty('--fragment-y', `${Math.sin(angle) * distance}px`);
+      fragment.style.setProperty('--fragment-hue', `${index * 27}deg`);
+      fragment.style.setProperty('--fragment-delay', `${Math.random() * 60}ms`);
+      fragments.append(fragment);
+    }
+    burst.append(fragments);
+    while (layer.children.length >= 4) layer.firstElementChild.remove();
+    layer.append(burst);
+    window.setTimeout(() => burst.remove(), 850);
+  }
+
+  function triggerCinematicMoment(kind = 'impact') {
+    if (!animationsEnabled) return;
+    const arena = document.querySelector('#arena-screen');
+    if (!arena || arena.hidden) return;
+    arena.classList.remove('is-cinematic-zoom', 'is-cinematic-impact', 'is-cinematic-collect', 'is-slow-motion');
+    void arena.offsetWidth;
+    arena.classList.add('is-cinematic-zoom', 'is-slow-motion', kind === 'collect' ? 'is-cinematic-collect' : 'is-cinematic-impact');
+    window.clearTimeout(cinematicTimer);
+    cinematicTimer = window.setTimeout(() => {
+      arena.classList.remove('is-cinematic-zoom', 'is-cinematic-impact', 'is-cinematic-collect', 'is-slow-motion');
+    }, kind === 'collect' ? 620 : 760);
+    slowMotionUntil = Math.max(slowMotionUntil, performance.now() + (kind === 'collect' ? 260 : 340));
+    spawnCinematicLightning(kind === 'collect' ? 1 : 2);
   }
 
   function playGameOverSound() {
@@ -701,6 +767,8 @@
     crystal.setAttribute('aria-hidden', 'true');
     awardScore(Number(crystal.dataset.points) || 100);
     playCrystalSound();
+    spawnRainbowBurst();
+    triggerCinematicMoment('collect');
     if (settings.vibration && vibrationSupported) {
       try { navigator.vibrate(18); } catch { /* Unsupported implementations should not block play. */ }
     }
@@ -749,6 +817,9 @@
     damagedObstacleContacts.clear();
     gameStage?.classList.remove('life-hit');
     gameStage?.classList.remove('is-ending');
+    window.clearTimeout(cinematicTimer);
+    document.querySelector('#arena-screen')?.classList.remove('is-cinematic-zoom', 'is-cinematic-impact', 'is-cinematic-collect', 'is-slow-motion');
+    slowMotionUntil = 0;
     window.clearTimeout(damageFlashTimer);
     dismissHint();
     if (resetRun) {
@@ -834,6 +905,7 @@
     triggerScreenShake();
     if (reason === 'collision' && collisionInfo) {
       spawnImpactEffect(collisionInfo.id, collisionInfo.type);
+      triggerCinematicMoment('impact');
       playImpactSound(collisionInfo.type);
       if (settings.vibration && vibrationSupported) {
         try { navigator.vibrate([22, 24, 14]); } catch { /* Unsupported implementations should not block play. */ }
@@ -1069,7 +1141,15 @@
     lastDashLabel = '';
     movementLastTime = 0;
     player.classList.remove('is-moving', 'is-dashing');
-    updateMovingObstacles(performance.now());
+    let laserIndex = 0;
+    document.querySelectorAll('#obstacle-field .arena-obstacle--laser').forEach((laser) => {
+      laser.dataset.laserCycleStart = String(worldMotionClock + laserIndex * 1500);
+      laser.dataset.laserState = 'warning';
+      laser.classList.remove('is-active', 'is-cooling');
+      laser.classList.add('is-warning');
+      laserIndex += 1;
+    });
+    updateMovingObstacles(worldMotionClock);
     clampPlayerPosition();
     checkObstacleCollisions();
     checkCrystalCollections();
@@ -1105,11 +1185,15 @@
       return;
     }
 
-    const dt = movementLastTime ? Math.min((time - movementLastTime) / 1000, 0.04) : 0;
+    const realDt = movementLastTime ? Math.min((time - movementLastTime) / 1000, 0.04) : 0;
     movementLastTime = time;
+    const slowMotion = animationsEnabled && time < slowMotionUntil;
+    const motionScale = slowMotion ? 0.34 : 1;
+    const dt = realDt * motionScale;
+    worldMotionClock += realDt * 1000 * motionScale;
     const previousPlayerX = playerMotion.x;
     const previousPlayerY = playerMotion.y;
-    updateMovingObstacles(time);
+    updateMovingObstacles(worldMotionClock);
     let inputX = Number(movementKeys.has('ArrowRight') || movementKeys.has('KeyD')) - Number(movementKeys.has('ArrowLeft') || movementKeys.has('KeyA'));
     let inputY = Number(movementKeys.has('ArrowDown') || movementKeys.has('KeyS')) - Number(movementKeys.has('ArrowUp') || movementKeys.has('KeyW'));
     const inputLength = Math.hypot(inputX, inputY);
