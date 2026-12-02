@@ -462,6 +462,21 @@ body {
 .arena-obstacle--laser.is-active .laser-sparks { opacity: 1; }
 .arena-obstacle--laser.is-active .laser-sparks::before { animation: laser-spark-run .36s steps(2, end) infinite alternate; }
 .arena-obstacle--laser.is-active .laser-sparks::after { animation: laser-spark-run .29s steps(2, end) .11s infinite alternate-reverse; }
+.impact-effects { position: absolute; z-index: 10; inset: 0; overflow: visible; pointer-events: none; }
+.impact-burst { position: absolute; display: block; width: 1px; height: 1px; color: rgba(var(--impact-rgb), 1); pointer-events: none; }
+.impact-shockwave { position: absolute; top: 0; left: 0; width: 20px; height: 20px; border: 2px solid rgba(var(--impact-rgb), .95); border-radius: 50%; box-shadow: 0 0 12px rgba(var(--impact-rgb), .95), inset 0 0 10px rgba(var(--impact-rgb), .48); transform: translate(-50%, -50%); animation: impact-wave-expand .72s cubic-bezier(.12, .62, .32, 1) both; }
+.impact-shockwave--two { border-width: 1px; animation-delay: .08s; animation-duration: .86s; }
+.impact-core { position: absolute; top: 0; left: 0; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle, #fff 0 12%, rgba(var(--impact-rgb), .95) 38%, transparent 76%); box-shadow: 0 0 12px 5px rgba(var(--impact-rgb), .95), 0 0 30px 11px rgba(var(--impact-rgb), .5); transform: translate(-50%, -50%); animation: impact-core-flash .42s ease-out both; }
+.impact-fragment { position: absolute; top: 0; left: 0; width: 4px; height: 9px; border: 1px solid rgba(255, 255, 255, .9); border-radius: 1px; background: linear-gradient(180deg, #fff, rgba(var(--impact-rgb), .95) 55%, rgba(var(--impact-rgb), .2)); box-shadow: 0 0 8px 2px rgba(var(--impact-rgb), .8); transform: translate(-50%, -50%); animation: impact-fragment-fly .66s cubic-bezier(.12, .62, .32, 1) var(--fragment-delay, 0ms) both; }
+.impact-fragment--spark { width: 3px; height: 3px; border: 0; border-radius: 50%; }
+.impact-burst--laser .impact-shockwave { width: 13px; height: 13px; border-radius: 4px; transform: translate(-50%, -50%) rotate(45deg); }
+.impact-burst--laser::before { position: absolute; top: 0; left: -38px; width: 76px; height: 2px; background: linear-gradient(90deg, transparent, #fff, rgba(var(--impact-rgb), .95), #fff, transparent); box-shadow: 0 0 12px 4px rgba(var(--impact-rgb), .9); content: ''; transform: rotate(-24deg); animation: impact-laser-slash .4s ease-out both; }
+.impact-burst--ring .impact-shockwave { border-style: dashed; border-width: 3px; }
+.impact-burst--ring .impact-shockwave--two { border-style: dotted; }
+.impact-burst--barrier .impact-shockwave { height: 13px; border-radius: 5px; }
+.impact-burst--orb .impact-core { box-shadow: 0 0 18px 8px rgba(var(--impact-rgb), .95), 0 0 40px 16px rgba(var(--impact-rgb), .48); }
+.impact-burst--platform .impact-shockwave { border-radius: 2px; }
+.impact-burst--platform .impact-shockwave--two { border-style: dashed; }
 .crystal-field { position: absolute; z-index: 5; inset: 0; pointer-events: none; }
 .energy-crystal { position: absolute; display: grid; width: clamp(26px, 6vw, 34px); height: clamp(34px, 8vw, 44px); place-items: center; transform: translate(-50%, -50%); pointer-events: none; }
 .crystal-color--cyan { --crystal-rgb: 73, 239, 248; --crystal-light: #d4ffff; }
@@ -504,6 +519,10 @@ body {
 @keyframes crystal-collection { 0% { opacity: 1; filter: brightness(1.4); transform: translate(-50%, -50%) scale(1); } 42% { opacity: 1; filter: brightness(2.2); transform: translate(-50%, -50%) scale(1.48) rotate(14deg); } 100% { opacity: 0; filter: blur(5px); transform: translate(-50%, -50%) scale(.15) rotate(42deg); } }
 @keyframes crystal-burst-ring { to { opacity: 0; transform: scale(1.9); } }
 @keyframes crystal-burst-particle { 0% { opacity: 1; transform: translate(-50%, -50%) translate(var(--spark-x), var(--spark-y)) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) translate(calc(var(--spark-x) + var(--spark-x)), calc(var(--spark-y) + var(--spark-y))) scale(.2); } }
+@keyframes impact-wave-expand { 0% { opacity: .98; width: 14px; height: 14px; } 100% { opacity: 0; width: 112px; height: 112px; } }
+@keyframes impact-core-flash { 0% { opacity: 1; transform: translate(-50%, -50%) scale(.3); } 35% { opacity: 1; transform: translate(-50%, -50%) scale(1.7); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(.45); } }
+@keyframes impact-fragment-fly { 0% { opacity: 1; transform: translate(-50%, -50%) rotate(0) scale(1); } 22% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--fragment-x)), calc(-50% + var(--fragment-y))) rotate(220deg) scale(.2); } }
+@keyframes impact-laser-slash { 0% { opacity: 1; transform: rotate(-24deg) scaleX(.1); } 45% { opacity: 1; transform: rotate(-24deg) scaleX(1.2); } 100% { opacity: 0; transform: rotate(-24deg) scaleX(.25); } }
 .platform-floor-glow { position: absolute; bottom: 13%; left: 50%; width: 82%; height: 22%; border-radius: 50%; background: radial-gradient(ellipse, rgba(var(--arena-primary), .28), rgba(var(--arena-secondary), .13) 44%, transparent 72%); filter: blur(13px); transform: translateX(-50%); animation: floor-breathe 4s ease-in-out infinite; }
 .platform-halo { position: absolute; top: 50%; left: 50%; aspect-ratio: 1; border: 1px solid rgba(var(--arena-primary), .24); border-radius: 50%; transform: translate(-50%, -50%) rotateX(68deg); box-shadow: 0 0 24px rgba(var(--arena-primary), .09), inset 0 0 18px rgba(var(--arena-secondary), .08); }
 .platform-halo--outer { width: 96%; animation: halo-rotate 28s linear infinite; }

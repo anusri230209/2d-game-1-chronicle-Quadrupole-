@@ -336,6 +336,76 @@
     window.setTimeout(() => master.disconnect(), 480);
   }
 
+  function playImpactSound(obstacleType = 'barrier') {
+    if (!settings.soundEffects || settings.volume <= 0) return;
+    const audio = getAudioContext();
+    if (!audio) return;
+    const now = audio.currentTime;
+    const master = audio.createGain();
+    master.gain.setValueAtTime((settings.volume / 100) * 0.22, now);
+    master.connect(audio.destination);
+    const baseFrequency = obstacleType === 'laser' ? 170 : obstacleType === 'ring' ? 245 : obstacleType === 'orb' ? 310 : 205;
+    const oscillator = audio.createOscillator();
+    const envelope = audio.createGain();
+    oscillator.type = obstacleType === 'laser' ? 'sawtooth' : 'triangle';
+    oscillator.frequency.setValueAtTime(baseFrequency, now);
+    oscillator.frequency.exponentialRampToValueAtTime(baseFrequency * 0.38, now + 0.24);
+    envelope.gain.setValueAtTime(0.0001, now);
+    envelope.gain.exponentialRampToValueAtTime(0.24, now + 0.012);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+    oscillator.connect(envelope);
+    envelope.connect(master);
+    oscillator.onended = () => {
+      oscillator.disconnect();
+      envelope.disconnect();
+      master.disconnect();
+    };
+    oscillator.start(now);
+    oscillator.stop(now + 0.3);
+  }
+
+  function spawnImpactEffect(collisionId, obstacleType = 'barrier') {
+    const platform = document.querySelector('.arena-platform');
+    const player = document.querySelector('#arena-player');
+    const layer = document.querySelector('#impact-effects');
+    if (!platform || !player || !layer) return;
+
+    const obstacle = [...document.querySelectorAll('#obstacle-field .arena-obstacle')]
+      .find((item) => item.dataset.obstacleId === String(collisionId));
+    const collisionStyle = obstacle ? window.getComputedStyle(obstacle) : null;
+    const color = collisionStyle?.getPropertyValue('--hazard-rgb').trim() || '255, 91, 188';
+    const effect = document.createElement('span');
+    const effectType = ['laser', 'ring', 'barrier', 'block', 'orb', 'platform'].includes(obstacleType) ? obstacleType : 'barrier';
+    effect.className = `impact-burst impact-burst--${effectType}`;
+    effect.style.setProperty('--impact-rgb', color);
+    effect.style.left = `${playerMotion.x}px`;
+    effect.style.top = `${playerMotion.y}px`;
+
+    const shockwave = document.createElement('i');
+    shockwave.className = 'impact-shockwave impact-shockwave--one';
+    const secondWave = document.createElement('i');
+    secondWave.className = 'impact-shockwave impact-shockwave--two';
+    const core = document.createElement('i');
+    core.className = 'impact-core';
+    const fragments = document.createDocumentFragment();
+    const fragmentCount = 10;
+    for (let index = 0; index < fragmentCount; index += 1) {
+      const fragment = document.createElement('i');
+      const angle = (Math.PI * 2 * index / fragmentCount) + (Math.random() - 0.5) * 0.38;
+      const distance = 24 + Math.random() * 32;
+      fragment.className = `impact-fragment${index % 3 === 0 ? ' impact-fragment--spark' : ''}`;
+      fragment.style.setProperty('--fragment-x', `${Math.cos(angle) * distance}px`);
+      fragment.style.setProperty('--fragment-y', `${Math.sin(angle) * distance}px`);
+      fragment.style.setProperty('--fragment-delay', `${Math.random() * 70}ms`);
+      fragments.append(fragment);
+    }
+    effect.append(shockwave, secondWave, core, fragments);
+
+    while (layer.children.length >= 4) layer.firstElementChild.remove();
+    layer.append(effect);
+    window.setTimeout(() => effect.remove(), 850);
+  }
+
   function playGameOverSound() {
     if (!settings.soundEffects || settings.volume <= 0) return;
     const audio = getAudioContext();
@@ -743,7 +813,7 @@
     }, 650);
   }
 
-  function loseLife(reason = 'collision') {
+  function loseLife(reason = 'collision', collisionInfo = null) {
     const arena = document.querySelector('#arena-screen');
     if (gameOver || lifeLossLocked || gameState.lives <= 0 || !arena || arena.hidden) return false;
     lifeLossLocked = true;
@@ -762,7 +832,15 @@
     window.clearTimeout(damageFlashTimer);
     damageFlashTimer = window.setTimeout(() => gameStage?.classList.remove('life-hit'), 560);
     triggerScreenShake();
-    playSoundEffect();
+    if (reason === 'collision' && collisionInfo) {
+      spawnImpactEffect(collisionInfo.id, collisionInfo.type);
+      playImpactSound(collisionInfo.type);
+      if (settings.vibration && vibrationSupported) {
+        try { navigator.vibrate([22, 24, 14]); } catch { /* Unsupported implementations should not block play. */ }
+      }
+    } else {
+      playSoundEffect();
+    }
 
     if (gameState.lives === 0) {
       finishGameOver();
@@ -775,7 +853,10 @@
   function reportCollision(collisionId = 'arena-contact') {
     const id = String(collisionId);
     if (activeCollisions.has(id)) return false;
-    if (!loseLife('collision')) return false;
+    const obstacle = [...document.querySelectorAll('#obstacle-field .arena-obstacle')]
+      .find((item) => item.dataset.obstacleId === id);
+    const collisionInfo = { id, type: obstacle?.dataset.obstacleType || 'barrier' };
+    if (!loseLife('collision', collisionInfo)) return false;
     activeCollisions.add(id);
     return true;
   }
