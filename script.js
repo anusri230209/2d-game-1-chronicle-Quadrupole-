@@ -10,6 +10,51 @@
   const screens = [...document.querySelectorAll('.screen-view')];
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const settingsKey = 'illuminated-quadarpole-settings';
+  const tutorialSteps = [
+    {
+      kicker: 'THE BIG IDEA',
+      title: 'Guide the energy',
+      description: 'Move and redirect energy until the field matches its goal. Each level gives you a fresh arrangement to figure out.',
+      visual: 'goal',
+      subtitle: 'Bring the glowing field into balance.'
+    },
+    {
+      kicker: 'YOUR CONTROLS',
+      title: 'Tap or press to move',
+      description: 'Use the arrow keys or WASD to move or redirect. Press Enter or Space to select. The level will show you what each control does.',
+      visual: 'controls',
+      subtitle: 'Simple moves. You are in control.'
+    },
+    {
+      kicker: 'WATCH YOUR PATH',
+      title: 'Go around obstacles',
+      description: 'Obstacles block your way. Look ahead and steer around them to keep your energy moving.',
+      visual: 'obstacles',
+      subtitle: 'A clear path keeps your run going.'
+    },
+    {
+      kicker: 'PICK UP ENERGY',
+      title: 'Collect the glow',
+      description: 'Energy objects are helpful pickups. Move into them to collect energy and keep your field powered.',
+      visual: 'energy',
+      subtitle: 'Spot a glow? Move over to collect it.'
+    },
+    {
+      kicker: 'THREE CHANCES',
+      title: 'Keep an eye on lives',
+      description: 'You begin with 3 lives. A mistake costs one, so watch your hearts and take your time.',
+      visual: 'lives',
+      subtitle: 'Three lives give you room to learn.'
+    },
+    {
+      kicker: 'A LITTLE HELP',
+      title: 'Use a hint for a nudge',
+      description: 'Tap HINT when you feel stuck. It offers a small pointer to help you think—never the puzzle solution.',
+      visual: 'hint',
+      subtitle: 'Hints guide you without giving it away.'
+    }
+  ];
+  let tutorialStep = 0;
   const defaultSettings = {
     music: true,
     soundEffects: true,
@@ -181,6 +226,51 @@
     requestAnimationFrame(() => menuView.classList.add('is-entering'));
   }
 
+  function renderTutorial() {
+    const step = tutorialSteps[tutorialStep];
+    const visual = document.querySelector('#tutorial-visual');
+    const title = document.querySelector('#tutorial-title');
+    const description = document.querySelector('#tutorial-description');
+    const kicker = document.querySelector('#tutorial-kicker');
+    const subtitle = document.querySelector('#tutorial-subtitle');
+    const stepCount = document.querySelector('#tutorial-step-count');
+    const progress = document.querySelector('#tutorial-progress-bar');
+    const back = document.querySelector('#tutorial-back');
+    const next = document.querySelector('#tutorial-next');
+    const start = document.querySelector('#tutorial-start');
+    const hintDemo = document.querySelector('#tutorial-hint-demo');
+    const dots = document.querySelector('#tutorial-dots');
+    if (!step || !visual || !title || !description || !kicker || !subtitle || !stepCount || !progress || !back || !next || !start || !dots) return;
+
+    title.textContent = step.title;
+    description.textContent = step.description;
+    kicker.textContent = step.kicker;
+    subtitle.textContent = step.subtitle;
+    stepCount.textContent = `${String(tutorialStep + 1).padStart(2, '0')} / ${String(tutorialSteps.length).padStart(2, '0')}`;
+    progress.style.width = `${((tutorialStep + 1) / tutorialSteps.length) * 100}%`;
+    back.disabled = tutorialStep === 0;
+    next.hidden = tutorialStep === tutorialSteps.length - 1;
+    start.hidden = tutorialStep !== tutorialSteps.length - 1;
+    if (hintDemo) hintDemo.hidden = true;
+    dots.replaceChildren(...tutorialSteps.map((_, index) => {
+      const dot = document.createElement('span');
+      dot.className = `tutorial-dot${index === tutorialStep ? ' is-active' : ''}`;
+      dot.setAttribute('aria-hidden', 'true');
+      return dot;
+    }));
+
+    const visuals = {
+      goal: '<div class="demo-board"><span class="demo-node demo-node--a"></span><span class="demo-node demo-node--b"></span><span class="demo-node demo-node--c"></span><span class="demo-node demo-node--d"></span><span class="demo-route"></span><span class="demo-target">✦</span><span class="demo-caption">FIELD → GOAL</span></div>',
+      controls: '<div class="demo-board demo-board--controls"><span class="demo-player"></span><span class="demo-motion-arrow">➜</span><div class="demo-keys"><span>↑</span><span>W</span><span>←</span><span>A</span><span>↓</span><span>S</span><span>→</span><span>D</span></div><span class="demo-select">ENTER / SPACE</span></div>',
+      obstacles: '<div class="demo-board demo-board--obstacles"><span class="demo-player"></span><span class="demo-blocker">✕</span><span class="demo-route demo-route--detour"></span><span class="demo-destination">◎</span><span class="demo-caption">FIND A WAY AROUND</span></div>',
+      energy: '<div class="demo-board demo-board--energy"><span class="demo-player"></span><span class="demo-energy">✦</span><span class="demo-energy demo-energy--two">✦</span><span class="demo-energy-ray"></span><span class="demo-caption">MOVE OVER TO COLLECT</span></div>',
+      lives: '<div class="demo-board demo-board--lives"><div class="demo-hearts"><span>♥</span><span>♥</span><span>♥</span></div><span class="demo-life-pulse"></span><span class="demo-caption">3 LIVES • TAKE YOUR TIME</span></div>',
+      hint: '<div class="demo-board demo-board--hint"><span class="demo-question">?</span><span class="demo-hint-arrow">↗</span><button class="demo-hint-button" type="button" data-action="tutorial-hint" aria-label="Try the hint button">HINT <span>✦</span></button><span class="demo-caption">A NUDGE, NOT THE ANSWER</span></div>'
+    };
+    visual.className = `tutorial-visual tutorial-visual--${step.visual}`;
+    visual.innerHTML = visuals[step.visual];
+  }
+
   function enterMenu() {
     if (!introView || !menuView || !introView.isConnected || introView.hidden) return;
     window.clearTimeout(introTimer);
@@ -210,12 +300,29 @@
     if (actionButton) {
       const { action } = actionButton.dataset;
       if (action === 'open-setup') showScreen('setup');
-      if (action === 'open-instructions') showScreen('instructions');
+      if (action === 'open-instructions') {
+        tutorialStep = 0;
+        renderTutorial();
+        showScreen('instructions');
+      }
       if (action === 'open-settings') {
         syncSettingButtons();
         showScreen('settings');
       }
       if (action === 'back-menu') showScreen('menu');
+      if (action === 'tutorial-next') {
+        tutorialStep = Math.min(tutorialSteps.length - 1, tutorialStep + 1);
+        renderTutorial();
+      }
+      if (action === 'tutorial-back') {
+        tutorialStep = Math.max(0, tutorialStep - 1);
+        renderTutorial();
+      }
+      if (action === 'tutorial-hint') {
+        const hintDemo = document.querySelector('#tutorial-hint-demo');
+        if (hintDemo) hintDemo.hidden = false;
+      }
+      if (action === 'start-game') showScreen('setup');
       if (action === 'confirm-setup') {
         const selected = document.querySelector('.level-card.is-selected');
         const note = document.querySelector('#selection-note');

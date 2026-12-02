@@ -74,17 +74,33 @@
           </div>
         </section>
 
-        <section class="screen-view instructions-panel" data-screen="instructions" aria-labelledby="instructions-heading" hidden>
+        <section class="screen-view tutorial-panel" data-screen="instructions" aria-labelledby="tutorial-heading" hidden>
           <button class="back-button" type="button" data-action="back-menu"><span aria-hidden="true">←</span> MAIN MENU</button>
-          <p class="eyebrow"><span class="eyebrow__line"></span>FIELD GUIDE</p>
-          <h2 class="screen-heading" id="instructions-heading">HOW TO <span>PLAY</span></h2>
-          <p class="screen-subtitle">Learn to read the light and shape the signal.</p>
-          <div class="guide-grid">
-            <article class="guide-card"><span class="guide-card__number">01</span><h3>READ THE PATTERN</h3><p>Study the luminous nodes and identify the target arrangement shown for each puzzle.</p></article>
-            <article class="guide-card"><span class="guide-card__number">02</span><h3>SHIFT THE ENERGY</h3><p>Use the controls presented in a level to rotate or redirect the active pieces.</p></article>
-            <article class="guide-card"><span class="guide-card__number">03</span><h3>ALIGN THE POLES</h3><p>Bring the field into harmony to complete the signal and move forward.</p></article>
+          <p class="eyebrow"><span class="eyebrow__line"></span>FIELD GUIDE <span class="tutorial-step-count" id="tutorial-step-count">01 / 06</span></p>
+          <h2 class="screen-heading" id="tutorial-heading">YOUR FIRST <span>MISSION</span></h2>
+          <p class="screen-subtitle" id="tutorial-subtitle">Bring the glowing field into balance.</p>
+          <div class="tutorial-progress" aria-label="Tutorial progress"><span id="tutorial-progress-bar"></span></div>
+          <div class="tutorial-card" aria-live="polite" aria-atomic="true">
+            <div class="tutorial-visual" id="tutorial-visual">
+              <div class="demo-field demo-field--goal">
+                <span class="demo-node demo-node--a"></span><span class="demo-node demo-node--b"></span>
+                <span class="demo-node demo-node--c"></span><span class="demo-node demo-node--d"></span>
+                <span class="demo-arrow">➜</span><span class="demo-target">✦</span>
+              </div>
+            </div>
+            <div class="tutorial-copy">
+              <span class="tutorial-kicker" id="tutorial-kicker">THE BIG IDEA</span>
+              <h3 id="tutorial-title">Guide the energy</h3>
+              <p id="tutorial-description">Move and redirect energy until the field matches its goal. Each level gives you a fresh arrangement to figure out.</p>
+            </div>
           </div>
-          <p class="guide-controls"><span>KEYBOARD</span> Arrow keys / WASD <i></i> <span>SELECT</span> Enter / Space</p>
+          <p class="tutorial-hint-demo" id="tutorial-hint-demo" hidden role="status" aria-live="polite">Hint used: look for a helpful nudge. The puzzle is still yours to solve!</p>
+          <div class="tutorial-footer">
+            <button class="tutorial-nav tutorial-nav--back" id="tutorial-back" type="button" data-action="tutorial-back" disabled><span aria-hidden="true">←</span> BACK</button>
+            <div class="tutorial-dots" id="tutorial-dots" aria-label="Tutorial steps"></div>
+            <button class="tutorial-nav tutorial-nav--next" id="tutorial-next" type="button" data-action="tutorial-next">NEXT <span aria-hidden="true">→</span></button>
+          </div>
+          <button class="neon-button neon-button--play tutorial-start" id="tutorial-start" type="button" data-action="start-game" hidden><span>START GAME</span><span class="button-arrow" aria-hidden="true">↗</span></button>
         </section>
 
         <section class="screen-view settings-panel" data-screen="settings" aria-labelledby="settings-heading" hidden>
