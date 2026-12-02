@@ -76,6 +76,12 @@
   let shakeTimer = 0;
   let feedbackTimer = 0;
   let animationFrame = 0;
+  let movementFrame = 0;
+  let movementLastTime = 0;
+  let dashReadyAt = 0;
+  let lastDashLabel = '';
+  const movementKeys = new Set();
+  const playerMotion = { x: 0, y: 0, vx: 0, vy: 0, facingX: 0, facingY: -1, dashUntil: 0 };
   const vibrationSupported = typeof navigator.vibrate === 'function';
 
   try {
@@ -216,6 +222,137 @@
     }
   }
 
+  function getMovementElements() {
+    return {
+      arena: document.querySelector('#arena-screen'),
+      platform: document.querySelector('.arena-platform'),
+      player: document.querySelector('#arena-player'),
+      dashStatus: document.querySelector('#arena-dash-status')
+    };
+  }
+
+  function clampPlayerPosition() {
+    const { platform, player } = getMovementElements();
+    if (!platform || !player) return;
+    const maxX = Math.max(player.offsetWidth / 2, platform.clientWidth - player.offsetWidth / 2);
+    const maxY = Math.max(player.offsetHeight / 2, platform.clientHeight - player.offsetHeight / 2);
+    const minX = player.offsetWidth / 2;
+    const minY = player.offsetHeight / 2;
+    const nextX = Math.min(maxX, Math.max(minX, playerMotion.x));
+    const nextY = Math.min(maxY, Math.max(minY, playerMotion.y));
+    if (nextX !== playerMotion.x && Math.sign(playerMotion.vx) === Math.sign(playerMotion.x - nextX)) playerMotion.vx = 0;
+    if (nextY !== playerMotion.y && Math.sign(playerMotion.vy) === Math.sign(playerMotion.y - nextY)) playerMotion.vy = 0;
+    playerMotion.x = nextX;
+    playerMotion.y = nextY;
+    player.style.left = `${playerMotion.x}px`;
+    player.style.top = `${playerMotion.y}px`;
+  }
+
+  function startPlayerMovement() {
+    const { platform, player } = getMovementElements();
+    if (!platform || !player) return;
+    window.cancelAnimationFrame(movementFrame);
+    movementKeys.clear();
+    playerMotion.x = platform.clientWidth * 0.5;
+    playerMotion.y = platform.clientHeight * 0.31;
+    playerMotion.vx = 0;
+    playerMotion.vy = 0;
+    playerMotion.facingX = 0;
+    playerMotion.facingY = -1;
+    playerMotion.dashUntil = 0;
+    dashReadyAt = 0;
+    lastDashLabel = '';
+    movementLastTime = 0;
+    player.classList.remove('is-moving', 'is-dashing');
+    clampPlayerPosition();
+    movementFrame = window.requestAnimationFrame(updatePlayerMovement);
+  }
+
+  function stopPlayerMovement() {
+    window.cancelAnimationFrame(movementFrame);
+    movementFrame = 0;
+    movementLastTime = 0;
+    movementKeys.clear();
+    playerMotion.vx = 0;
+    playerMotion.vy = 0;
+    const { player } = getMovementElements();
+    player?.classList.remove('is-moving', 'is-dashing');
+  }
+
+  function updateDashStatus(now) {
+    const { dashStatus } = getMovementElements();
+    if (!dashStatus) return;
+    const remaining = Math.max(0, dashReadyAt - now);
+    const label = remaining === 0 ? 'DASH READY' : `DASH ${Math.ceil(remaining / 1000)}s`;
+    if (label !== lastDashLabel) {
+      dashStatus.innerHTML = `SHIFT <b>${label}</b>`;
+      lastDashLabel = label;
+    }
+  }
+
+  function updatePlayerMovement(time) {
+    const { arena, player } = getMovementElements();
+    if (!arena || arena.hidden || !player || document.hidden) {
+      stopPlayerMovement();
+      return;
+    }
+
+    const dt = movementLastTime ? Math.min((time - movementLastTime) / 1000, 0.04) : 0;
+    movementLastTime = time;
+    let inputX = Number(movementKeys.has('ArrowRight') || movementKeys.has('KeyD')) - Number(movementKeys.has('ArrowLeft') || movementKeys.has('KeyA'));
+    let inputY = Number(movementKeys.has('ArrowDown') || movementKeys.has('KeyS')) - Number(movementKeys.has('ArrowUp') || movementKeys.has('KeyW'));
+    const inputLength = Math.hypot(inputX, inputY);
+    if (inputLength > 0) {
+      inputX /= inputLength;
+      inputY /= inputLength;
+      playerMotion.facingX = inputX;
+      playerMotion.facingY = inputY;
+      const acceleration = 1050;
+      playerMotion.vx += inputX * acceleration * dt;
+      playerMotion.vy += inputY * acceleration * dt;
+    } else {
+      const drag = Math.exp(-7.5 * dt);
+      playerMotion.vx *= drag;
+      playerMotion.vy *= drag;
+    }
+
+    const isDashing = time < playerMotion.dashUntil;
+    const maxSpeed = isDashing ? 620 : 260;
+    const speed = Math.hypot(playerMotion.vx, playerMotion.vy);
+    if (speed > maxSpeed) {
+      playerMotion.vx = (playerMotion.vx / speed) * maxSpeed;
+      playerMotion.vy = (playerMotion.vy / speed) * maxSpeed;
+    }
+
+    playerMotion.x += playerMotion.vx * dt;
+    playerMotion.y += playerMotion.vy * dt;
+    clampPlayerPosition();
+
+    const moving = Math.hypot(playerMotion.vx, playerMotion.vy) > 24;
+    player.classList.toggle('is-moving', moving);
+    player.classList.toggle('is-dashing', isDashing);
+    if (moving) {
+      player.style.setProperty('--move-angle', `${Math.atan2(playerMotion.facingY, playerMotion.facingX) * (180 / Math.PI) + 90}deg`);
+    }
+    updateDashStatus(time);
+    movementFrame = window.requestAnimationFrame(updatePlayerMovement);
+  }
+
+  function dashPlayer() {
+    const { arena } = getMovementElements();
+    const now = performance.now();
+    if (!arena || arena.hidden || now < dashReadyAt) return;
+    const directionLength = Math.hypot(playerMotion.facingX, playerMotion.facingY) || 1;
+    const dashPower = 430;
+    playerMotion.vx += (playerMotion.facingX / directionLength) * dashPower;
+    playerMotion.vy += (playerMotion.facingY / directionLength) * dashPower;
+    playerMotion.dashUntil = now + 190;
+    dashReadyAt = now + 1250;
+    const { player } = getMovementElements();
+    player?.classList.add('is-dashing');
+    updateDashStatus(now);
+  }
+
   function showScreen(name) {
     screens.forEach((screen) => {
       screen.hidden = screen.dataset.screen !== name;
@@ -224,6 +361,8 @@
     menuView.scrollTop = 0;
     menuView.classList.remove('is-entering');
     requestAnimationFrame(() => menuView.classList.add('is-entering'));
+    if (name === 'arena') startPlayerMovement();
+    else stopPlayerMovement();
   }
 
   function renderTutorial() {
@@ -286,6 +425,21 @@
   if (introView && menuView) {
     introTimer = window.setTimeout(enterMenu, animationsEnabled ? 5200 : 500);
   }
+
+  const movementKeyCodes = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD']);
+  window.addEventListener('keydown', (event) => {
+    const { arena } = getMovementElements();
+    if (!arena || arena.hidden || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (movementKeyCodes.has(event.code)) {
+      event.preventDefault();
+      movementKeys.add(event.code);
+    } else if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
+      event.preventDefault();
+      if (!event.repeat) dashPlayer();
+    }
+  });
+  window.addEventListener('keyup', (event) => movementKeys.delete(event.code));
+  window.addEventListener('blur', () => movementKeys.clear());
 
   document.addEventListener('click', (event) => {
     const clickedButton = event.target.closest('button');
@@ -514,10 +668,21 @@
 
   function handleVisibilityChange() {
     window.cancelAnimationFrame(animationFrame);
-    if (document.hidden) stopMusic();
+    if (document.hidden) {
+      stopMusic();
+      movementKeys.clear();
+      playerMotion.vx = 0;
+      playerMotion.vy = 0;
+      document.querySelector('#arena-player')?.classList.remove('is-moving', 'is-dashing');
+      window.cancelAnimationFrame(movementFrame);
+      movementFrame = 0;
+      movementLastTime = 0;
+    }
     else {
       if (settings.music) startMusic();
       drawFrame(animationsEnabled);
+      const arena = document.querySelector('#arena-screen');
+      if (arena && !arena.hidden && !movementFrame) movementFrame = window.requestAnimationFrame(updatePlayerMovement);
     }
   }
 
