@@ -310,6 +310,8 @@
         showScreen('settings');
       }
       if (action === 'back-menu') showScreen('menu');
+      if (action === 'arena-setup') showScreen('setup');
+      if (action === 'arena-menu') showScreen('menu');
       if (action === 'tutorial-next') {
         tutorialStep = Math.min(tutorialSteps.length - 1, tutorialStep + 1);
         renderTutorial();
@@ -326,7 +328,20 @@
       if (action === 'confirm-setup') {
         const selected = document.querySelector('.level-card.is-selected');
         const note = document.querySelector('#selection-note');
-        if (selected && note) note.textContent = `${selected.querySelector('span:nth-child(2)').textContent} setup saved`;
+        if (selected) {
+          const level = Number(selected.dataset.level);
+          const levelName = selected.querySelector('span:nth-child(2)').textContent;
+          const arena = document.querySelector('#arena-screen');
+          const heading = document.querySelector('#arena-heading');
+          const levelIndex = document.querySelector('#arena-level-index');
+          const levelCaption = document.querySelector('#arena-level-caption');
+          if (note) note.textContent = `${levelName} setup saved`;
+          if (arena) arena.dataset.level = String(level);
+          if (heading) heading.innerHTML = `${levelName.split(' ').slice(0, -1).join(' ') || 'THE'} <span>${levelName.split(' ').at(-1)}</span>`;
+          if (levelIndex) levelIndex.textContent = String(level).padStart(2, '0');
+          if (levelCaption) levelCaption.textContent = levelName;
+          showScreen('arena');
+        }
         actionButton.classList.add('is-confirmed');
         window.setTimeout(() => actionButton.classList.remove('is-confirmed'), 450);
       }

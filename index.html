@@ -120,6 +120,51 @@
           </div>
           <div class="settings-footer"><p class="settings-saved" id="settings-saved" role="status" aria-live="polite">SETTINGS SAVED AUTOMATICALLY</p><button class="reset-button" type="button" data-action="reset-settings">RESET SETTINGS</button></div>
         </section>
+
+        <section class="screen-view arena-screen" id="arena-screen" data-screen="arena" data-level="1" aria-labelledby="arena-heading" hidden>
+          <div class="arena-sky" aria-hidden="true"><span class="arena-star arena-star--one"></span><span class="arena-star arena-star--two"></span><span class="arena-star arena-star--three"></span><span class="arena-star arena-star--four"></span><span class="arena-star arena-star--five"></span><span class="arena-particle arena-particle--one"></span><span class="arena-particle arena-particle--two"></span><span class="arena-particle arena-particle--three"></span><span class="arena-particle arena-particle--four"></span><span class="arena-particle arena-particle--five"></span><span class="arena-particle arena-particle--six"></span><span class="arena-orbit arena-orbit--one"></span><span class="arena-orbit arena-orbit--two"></span></div>
+          <div class="arena-topline">
+            <button class="arena-exit" type="button" data-action="arena-setup"><span aria-hidden="true">←</span> LEVEL SELECT</button>
+            <span class="arena-status"><i></i> FIELD STABLE</span>
+          </div>
+          <header class="arena-heading-block">
+            <p class="eyebrow"><span class="eyebrow__line"></span>WELCOME TO THE FIELD</p>
+            <h2 class="arena-title" id="arena-heading">FIRST <span>LIGHT</span></h2>
+            <p class="arena-subtitle">A new world is waiting to be explored.</p>
+          </header>
+          <div class="arena-dashboard">
+            <aside class="arena-side-panel arena-side-panel--left" aria-label="Level details">
+              <span class="arena-side-label">SIGNAL PATH</span>
+              <strong class="arena-level-index" id="arena-level-index">01</strong>
+              <span class="arena-side-caption" id="arena-level-caption">FIRST LIGHT</span>
+              <span class="arena-side-rule"></span>
+              <span class="arena-side-label">FIELD STATUS</span>
+              <span class="arena-online"><i></i> ONLINE</span>
+            </aside>
+            <div class="arena-platform" role="img" aria-label="Glowing energy core suspended above a futuristic arena platform">
+              <div class="platform-halo platform-halo--outer"></div>
+              <div class="platform-halo platform-halo--middle"></div>
+              <div class="platform-halo platform-halo--inner"></div>
+              <div class="platform-rim"><span></span><span></span><span></span><span></span></div>
+              <div class="platform-disc"><span class="platform-grid"></span><span class="platform-axis platform-axis--horizontal"></span><span class="platform-axis platform-axis--vertical"></span><span class="platform-core"><i></i><b></b></span></div>
+              <span class="platform-node platform-node--one"></span><span class="platform-node platform-node--two"></span><span class="platform-node platform-node--three"></span><span class="platform-node platform-node--four"></span>
+              <span class="energy-wave energy-wave--one"></span><span class="energy-wave energy-wave--two"></span><span class="energy-wave energy-wave--three"></span>
+              <span class="platform-floor-glow"></span>
+            </div>
+            <aside class="arena-side-panel arena-side-panel--right" aria-label="Energy readings">
+              <span class="arena-side-label">CORE ENERGY</span>
+              <div class="energy-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <span class="arena-side-caption">SIGNAL RESONATING</span>
+              <span class="arena-side-rule"></span>
+              <span class="arena-side-label">LIVES</span>
+              <span class="arena-hearts" aria-label="3 lives">♥ ♥ ♥</span>
+            </aside>
+          </div>
+          <div class="arena-bottomline">
+            <p><span class="arena-pulse-dot"></span> THE ARENA IS YOURS</p>
+            <button class="arena-menu-button" type="button" data-action="arena-menu">MAIN MENU <span aria-hidden="true">↗</span></button>
+          </div>
+        </section>
       </div>
       <div class="corner-mark corner-mark--top-left" aria-hidden="true"></div>
       <div class="corner-mark corner-mark--top-right" aria-hidden="true"></div>
