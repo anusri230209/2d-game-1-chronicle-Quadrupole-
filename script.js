@@ -63,6 +63,51 @@
     6: ['Opposing forces can still find balance.', 'Stillness can reveal what motion hides.'],
     7: ['Small details can connect the whole field.', 'The full picture may be simpler than it first appears.']
   };
+  const obstacleLayouts = {
+    1: [
+      { type: 'block', x: 25, y: 43, color: 'violet' },
+      { type: 'orb', x: 75, y: 25, color: 'pink' },
+      { type: 'ring', x: 76, y: 70, color: 'gold' },
+      { type: 'barrier', x: 31, y: 76, color: 'blue', angle: -28 }
+    ],
+    2: [
+      { type: 'orb', x: 23, y: 58, color: 'cyan' },
+      { type: 'barrier', x: 73, y: 38, color: 'violet', angle: 34 },
+      { type: 'ring', x: 68, y: 77, color: 'pink' },
+      { type: 'block', x: 81, y: 61, color: 'gold' }
+    ],
+    3: [
+      { type: 'ring', x: 24, y: 35, color: 'pink' },
+      { type: 'block', x: 76, y: 28, color: 'cyan' },
+      { type: 'orb', x: 29, y: 76, color: 'gold' },
+      { type: 'barrier', x: 71, y: 67, color: 'violet', angle: -42 }
+    ],
+    4: [
+      { type: 'barrier', x: 24, y: 51, color: 'cyan', angle: 22 },
+      { type: 'orb', x: 76, y: 43, color: 'gold' },
+      { type: 'block', x: 36, y: 77, color: 'pink' },
+      { type: 'ring', x: 74, y: 77, color: 'blue' }
+    ],
+    5: [
+      { type: 'block', x: 23, y: 62, color: 'gold' },
+      { type: 'ring', x: 72, y: 27, color: 'violet' },
+      { type: 'barrier', x: 70, y: 69, color: 'pink', angle: 52 },
+      { type: 'orb', x: 33, y: 33, color: 'cyan' }
+    ],
+    6: [
+      { type: 'orb', x: 25, y: 28, color: 'blue' },
+      { type: 'barrier', x: 76, y: 50, color: 'gold', angle: -18 },
+      { type: 'ring', x: 29, y: 74, color: 'cyan' },
+      { type: 'block', x: 73, y: 78, color: 'violet' }
+    ],
+    7: [
+      { type: 'ring', x: 24, y: 42, color: 'gold' },
+      { type: 'barrier', x: 73, y: 30, color: 'pink', angle: 38 },
+      { type: 'orb', x: 28, y: 77, color: 'violet' },
+      { type: 'block', x: 77, y: 66, color: 'cyan' },
+      { type: 'barrier', x: 51, y: 81, color: 'blue', angle: -12 }
+    ]
+  };
   let tutorialStep = 0;
   const defaultSettings = {
     music: true,
@@ -88,6 +133,7 @@
   let lifeLossLocked = false;
   let gameOver = false;
   const activeCollisions = new Set();
+  const overlappingObstacles = new Set();
   let feedbackTimer = 0;
   let animationFrame = 0;
   let movementFrame = 0;
@@ -322,6 +368,28 @@
     }
   }
 
+  function renderLevelObstacles(level) {
+    const field = document.querySelector('#obstacle-field');
+    if (!field) return;
+    const layout = obstacleLayouts[level] || obstacleLayouts[1];
+    overlappingObstacles.clear();
+    activeCollisions.clear();
+    field.replaceChildren(...layout.map((obstacle, index) => {
+      const element = document.createElement('span');
+      element.className = `arena-obstacle arena-obstacle--${obstacle.type} obstacle-color--${obstacle.color}`;
+      element.dataset.obstacleId = `level-${level}-hazard-${index + 1}`;
+      element.dataset.obstacleType = obstacle.type;
+      element.style.left = `${obstacle.x}%`;
+      element.style.top = `${obstacle.y}%`;
+      if (obstacle.angle) element.style.setProperty('--obstacle-angle', `${obstacle.angle}deg`);
+      const visual = document.createElement('span');
+      visual.className = 'arena-obstacle__visual';
+      visual.setAttribute('aria-hidden', 'true');
+      element.append(visual);
+      return element;
+    }));
+  }
+
   function setLevel(level, resetRun = false) {
     const safeLevel = Math.min(7, Math.max(1, Math.floor(Number(level) || 1)));
     gameState.level = safeLevel;
@@ -330,6 +398,7 @@
     lifeLossLocked = false;
     gameOver = false;
     activeCollisions.clear();
+    overlappingObstacles.clear();
     gameStage?.classList.remove('life-hit');
     gameStage?.classList.remove('is-ending');
     window.clearTimeout(damageFlashTimer);
@@ -356,6 +425,7 @@
     const levelIndex = document.querySelector('#arena-level-index');
     const levelCaption = document.querySelector('#arena-level-caption');
     if (arena) arena.dataset.level = String(safeLevel);
+    renderLevelObstacles(safeLevel);
     if (heading) {
       const words = levelName.split(' ');
       const headingLead = words.length > 1 ? words.slice(0, -1).join(' ') : 'THE';
@@ -521,6 +591,72 @@
     player.style.top = `${playerMotion.y}px`;
   }
 
+  function isPlayerTouchingObstacle(obstacle, playerRadius) {
+    const type = obstacle.dataset.obstacleType;
+    const bounds = obstacle.getBoundingClientRect();
+    const platform = document.querySelector('.arena-platform');
+    const platformBounds = platform?.getBoundingClientRect();
+    if (!platformBounds) return false;
+    const centerX = bounds.left + bounds.width / 2 - platformBounds.left;
+    const centerY = bounds.top + bounds.height / 2 - platformBounds.top;
+    const dx = playerMotion.x - centerX;
+    const dy = playerMotion.y - centerY;
+
+    if (type === 'orb') {
+      return Math.hypot(dx, dy) <= Math.min(bounds.width, bounds.height) / 2 + playerRadius;
+    }
+    if (type === 'ring') {
+      const outerRadius = Math.min(bounds.width, bounds.height) / 2;
+      const innerRadius = outerRadius * 0.67;
+      const distance = Math.hypot(dx, dy);
+      return distance + playerRadius >= innerRadius && distance - playerRadius <= outerRadius;
+    }
+
+    if (type === 'barrier') {
+      const angle = Number.parseFloat(obstacle.style.getPropertyValue('--obstacle-angle')) || 0;
+      const radians = angle * (Math.PI / 180);
+      const localX = Math.abs(dx * Math.cos(radians) + dy * Math.sin(radians));
+      const localY = Math.abs(-dx * Math.sin(radians) + dy * Math.cos(radians));
+      const halfWidth = obstacle.offsetWidth / 2;
+      const halfHeight = obstacle.offsetHeight / 2;
+      const nearestX = Math.max(0, localX - halfWidth);
+      const nearestY = Math.max(0, localY - halfHeight);
+      return nearestX * nearestX + nearestY * nearestY <= playerRadius * playerRadius;
+    }
+
+    const halfWidth = bounds.width / 2;
+    const halfHeight = bounds.height / 2;
+    const nearestX = Math.max(0, Math.abs(dx) - halfWidth);
+    const nearestY = Math.max(0, Math.abs(dy) - halfHeight);
+    return nearestX * nearestX + nearestY * nearestY <= playerRadius * playerRadius;
+  }
+
+  function checkObstacleCollisions() {
+    const { arena, player } = getMovementElements();
+    if (!arena || arena.hidden || !player || gameOver) return;
+    const playerRadius = Math.max(12, Math.min(player.offsetWidth * 0.24, player.offsetHeight * 0.2));
+    const currentContacts = new Set();
+
+    document.querySelectorAll('#obstacle-field .arena-obstacle').forEach((obstacle) => {
+      const id = obstacle.dataset.obstacleId;
+      if (!id) return;
+      if (isPlayerTouchingObstacle(obstacle, playerRadius)) {
+        currentContacts.add(id);
+        if (!overlappingObstacles.has(id)) {
+          overlappingObstacles.add(id);
+          reportCollision(id);
+        }
+      }
+    });
+
+    overlappingObstacles.forEach((id) => {
+      if (!currentContacts.has(id)) {
+        overlappingObstacles.delete(id);
+        clearCollision(id);
+      }
+    });
+  }
+
   function startPlayerMovement() {
     const { platform, player } = getMovementElements();
     if (!platform || !player) return;
@@ -538,6 +674,7 @@
     movementLastTime = 0;
     player.classList.remove('is-moving', 'is-dashing');
     clampPlayerPosition();
+    checkObstacleCollisions();
     movementFrame = window.requestAnimationFrame(updatePlayerMovement);
   }
 
@@ -600,6 +737,7 @@
     playerMotion.x += playerMotion.vx * dt;
     playerMotion.y += playerMotion.vy * dt;
     clampPlayerPosition();
+    checkObstacleCollisions();
 
     const moving = Math.hypot(playerMotion.vx, playerMotion.vy) > 24;
     player.classList.toggle('is-moving', moving);
