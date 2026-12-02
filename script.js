@@ -54,6 +54,15 @@
       subtitle: 'Hints guide you without giving it away.'
     }
   ];
+  const levelHints = {
+    1: ['Every glow belongs to a larger pattern.', 'The quietest light may matter as much as the brightest.'],
+    2: ['Color can tell more than brightness.', 'A shift in hue may signal a shift in energy.'],
+    3: ['Some signals linger after their source fades.', 'The space between pulses is part of the rhythm.'],
+    4: ['Distance can hide relationships, not just objects.', 'Far-off lights may share a pattern with nearby ones.'],
+    5: ['Energy leaves traces as it travels.', 'A path can be read by what it illuminates.'],
+    6: ['Opposing forces can still find balance.', 'Stillness can reveal what motion hides.'],
+    7: ['Small details can connect the whole field.', 'The full picture may be simpler than it first appears.']
+  };
   let tutorialStep = 0;
   const defaultSettings = {
     music: true,
@@ -75,6 +84,7 @@
   let activeMusicNotes = new Set();
   let shakeTimer = 0;
   let damageFlashTimer = 0;
+  let hintTimer = 0;
   let lifeLossLocked = false;
   let gameOver = false;
   const activeCollisions = new Set();
@@ -86,7 +96,7 @@
   let lastDashLabel = '';
   const movementKeys = new Set();
   const playerMotion = { x: 0, y: 0, vx: 0, vy: 0, facingX: 0, facingY: -1, dashUntil: 0 };
-  const gameState = { level: 1, score: 0, lives: 3, hints: 3, progress: 0 };
+  const gameState = { level: 1, score: 0, lives: 3, hints: 2, progress: 0 };
   const vibrationSupported = typeof navigator.vibrate === 'function';
 
   try {
@@ -263,6 +273,7 @@
     const scoreValue = document.querySelector('#hud-score-value');
     const hearts = document.querySelector('#hud-hearts');
     const hintsValue = document.querySelector('#hud-hints-value');
+    const hintButton = document.querySelector('#hud-hint-button');
     const progressTrack = document.querySelector('#hud-progress-track');
     const progressFill = document.querySelector('#hud-progress-fill');
     const progressValue = document.querySelector('#hud-progress-value');
@@ -274,6 +285,10 @@
     if (levelName) levelName.textContent = currentLevelName;
     if (scoreValue) scoreValue.textContent = String(gameState.score).padStart(6, '0');
     if (hintsValue) hintsValue.textContent = String(gameState.hints).padStart(2, '0');
+    if (hintButton) {
+      hintButton.disabled = gameState.hints <= 0;
+      hintButton.setAttribute('aria-label', `Use a hint. ${gameState.hints} remaining`);
+    }
     if (hearts) {
       [...hearts.children].forEach((heart, index) => {
         const alive = index < gameState.lives;
@@ -311,16 +326,18 @@
     const safeLevel = Math.min(7, Math.max(1, Math.floor(Number(level) || 1)));
     gameState.level = safeLevel;
     gameState.lives = 3;
+    gameState.hints = 2;
     lifeLossLocked = false;
     gameOver = false;
     activeCollisions.clear();
     gameStage?.classList.remove('life-hit');
     gameStage?.classList.remove('is-ending');
     window.clearTimeout(damageFlashTimer);
+    dismissHint();
     if (resetRun) {
       gameState.score = 0;
       gameState.lives = 3;
-      gameState.hints = 3;
+      gameState.hints = 2;
       gameState.progress = 0;
     }
     const selectedCard = document.querySelector(`.level-card[data-level="${safeLevel}"]`);
@@ -419,8 +436,36 @@
   }
 
   function setHints(hints) {
-    gameState.hints = Math.max(0, Math.floor(Number(hints) || 0));
+    gameState.hints = Math.min(2, Math.max(0, Math.floor(Number(hints) || 0)));
     updateGameHud();
+  }
+
+  function dismissHint() {
+    window.clearTimeout(hintTimer);
+    const reveal = document.querySelector('#hint-reveal');
+    reveal?.classList.remove('is-revealing');
+    if (reveal) reveal.hidden = true;
+  }
+
+  function requestHint() {
+    const arena = document.querySelector('#arena-screen');
+    if (!arena || arena.hidden || gameOver || gameState.hints <= 0) return false;
+    const clues = levelHints[gameState.level] || levelHints[1];
+    const clueIndex = Math.min(clues.length - 1, 2 - gameState.hints);
+    const reveal = document.querySelector('#hint-reveal');
+    const clueText = document.querySelector('#hint-reveal-text');
+    if (!reveal || !clueText) return false;
+
+    gameState.hints -= 1;
+    updateGameHud();
+    clueText.textContent = clues[clueIndex];
+    reveal.hidden = false;
+    reveal.classList.remove('is-revealing');
+    void reveal.offsetWidth;
+    reveal.classList.add('is-revealing');
+    window.clearTimeout(hintTimer);
+    hintTimer = window.setTimeout(dismissHint, 8500);
+    return true;
   }
 
   function setProgress(progress) {
@@ -434,6 +479,7 @@
     setLives,
     setHints,
     setProgress,
+    requestHint,
     loseLife,
     reportCollision,
     clearCollision,
@@ -674,7 +720,7 @@
       if (settings.music && clickedButton.dataset.setting !== 'music') startMusic();
       if (settings.soundEffects) playSoundEffect();
       triggerVibration();
-      triggerScreenShake();
+      if (!['request-hint', 'dismiss-hint'].includes(clickedButton.dataset.action)) triggerScreenShake();
     }
 
     const actionButton = event.target.closest('[data-action]');
@@ -701,6 +747,8 @@
         setLevel(1, true);
         showScreen('menu');
       }
+      if (action === 'request-hint') requestHint();
+      if (action === 'dismiss-hint') dismissHint();
       if (action === 'tutorial-next') {
         tutorialStep = Math.min(tutorialSteps.length - 1, tutorialStep + 1);
         renderTutorial();

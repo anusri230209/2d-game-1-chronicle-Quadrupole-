@@ -335,6 +335,23 @@ body {
 .hud-hearts span.is-alive { color: #ff80c8; filter: drop-shadow(0 0 5px rgba(255, 96, 188, .85)); animation: hud-heart-beat 2.2s ease-in-out infinite; }
 .hud-hearts span.is-lost { opacity: .42; transform: scale(.72); }
 .hud-hints-value { color: #d3a8ff; font-size: 17px; }
+.hud-hints { align-items: flex-start; }
+.hud-hint-button { display: inline-flex; min-height: 28px; align-items: center; justify-content: center; gap: 5px; padding: 2px 8px; border: 1px solid rgba(193, 123, 255, .48); border-radius: 3px; background: linear-gradient(110deg, rgba(105, 57, 173, .38), rgba(32, 54, 105, .52)); color: #f0dcff; font-family: var(--mono); font-size: 8px; letter-spacing: .13em; cursor: pointer; pointer-events: auto; box-shadow: inset 0 0 12px rgba(193, 123, 255, .1), 0 0 12px rgba(158, 97, 255, .14); transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease, opacity .2s ease; animation: hint-button-glow 2.7s ease-in-out infinite; }
+.hud-hint-button:hover:not(:disabled) { transform: translateY(-1px); border-color: #dfb5ff; box-shadow: inset 0 0 14px rgba(193, 123, 255, .2), 0 0 18px rgba(158, 97, 255, .35); }
+.hud-hint-button:focus-visible { outline: 2px solid #d5a5ff; outline-offset: 3px; }
+.hud-hint-button:disabled { opacity: .46; filter: saturate(.5); cursor: not-allowed; animation: none; }
+.hud-hint-icon { color: #d9b2ff; font-size: 13px; text-shadow: 0 0 9px #b67cff; }
+.hud-hint-button .hud-hints-value { min-width: 15px; color: #f2dfff; font-size: 10px; text-align: right; }
+.hint-reveal { position: absolute; z-index: 12; top: 82px; left: 50%; display: flex; width: min(460px, calc(100% - 32px)); min-height: 64px; align-items: center; gap: 12px; padding: 11px 40px 11px 15px; border: 1px solid rgba(193, 123, 255, .52); border-radius: 4px; background: linear-gradient(115deg, rgba(25, 20, 54, .96), rgba(13, 30, 55, .96)); box-shadow: 0 0 25px rgba(158, 97, 255, .2), inset 0 0 25px rgba(81, 228, 242, .05); backdrop-filter: blur(12px); transform: translateX(-50%); }
+.hint-reveal[hidden] { display: none; }
+.hint-reveal.is-revealing { animation: hint-reveal-in .55s cubic-bezier(.16, 1, .3, 1) both; }
+.hint-reveal__icon { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; border: 1px solid rgba(81, 228, 242, .44); border-radius: 50%; color: #c9fcff; font-size: 20px; text-shadow: 0 0 12px var(--cyan); box-shadow: 0 0 16px rgba(81, 228, 242, .18), inset 0 0 11px rgba(81, 228, 242, .13); animation: hint-icon-pulse 1.8s ease-in-out infinite; }
+.hint-reveal__content { display: grid; gap: 5px; text-align: left; }
+.hint-reveal__label { color: #c9a1ff; font-family: var(--mono); font-size: 7px; letter-spacing: .18em; }
+.hint-reveal__text { color: #e4efff; font-size: 12px; line-height: 1.45; }
+.hint-reveal__close { position: absolute; top: 7px; right: 9px; display: grid; width: 25px; height: 25px; place-items: center; border: 0; background: transparent; color: #9daac7; font-size: 19px; cursor: pointer; pointer-events: auto; }
+.hint-reveal__close:hover, .hint-reveal__close:focus-visible { color: #fff; outline-color: var(--cyan); }
+.hint-reveal__close:focus-visible { outline: 1px solid; outline-offset: 1px; }
 .hud-progress { gap: 5px; }
 .hud-progress-heading { display: flex; align-items: center; justify-content: space-between; }
 .hud-progress-value { color: #bcf8ff; font-family: var(--mono); font-size: 8px; }
@@ -509,6 +526,9 @@ body {
 @keyframes hud-score-bump { 45% { color: rgb(var(--arena-accent)); transform: scale(1.16); text-shadow: 0 0 20px rgba(var(--arena-primary), .95); } }
 @keyframes hud-points-rise { 0% { opacity: 0; transform: translateY(9px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-18px); } }
 @keyframes hud-heart-beat { 0%, 85%, 100% { transform: scale(1); } 92% { transform: scale(1.18); } }
+@keyframes hint-button-glow { 0%, 100% { box-shadow: inset 0 0 12px rgba(193, 123, 255, .1), 0 0 10px rgba(158, 97, 255, .1); } 50% { box-shadow: inset 0 0 14px rgba(193, 123, 255, .18), 0 0 17px rgba(158, 97, 255, .28); } }
+@keyframes hint-reveal-in { 0% { opacity: 0; filter: blur(9px); transform: translate(-50%, -12px) scale(.96); } 68% { opacity: 1; transform: translate(-50%, 2px) scale(1.01); } 100% { opacity: 1; filter: blur(0); transform: translate(-50%, 0) scale(1); } }
+@keyframes hint-icon-pulse { 50% { transform: rotate(12deg) scale(1.08); box-shadow: 0 0 20px rgba(81, 228, 242, .35), inset 0 0 14px rgba(81, 228, 242, .2); } }
 @keyframes heart-loss { 0% { opacity: 1; color: #ff8acb; filter: drop-shadow(0 0 9px #ff5b94); transform: scale(1.35); } 55% { opacity: .8; color: #ff475e; transform: scale(.85) rotate(-12deg); } 100% { opacity: .38; color: #52617e; filter: grayscale(1); transform: scale(.72); } }
 @keyframes damage-flash { 0% { opacity: 0; } 18% { opacity: 1; } 55% { opacity: .55; } 100% { opacity: 0; } }
 @keyframes explosion-core-burst { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.12); } 22% { opacity: 1; transform: translate(-50%, -50%) scale(1.25); } 100% { opacity: .62; transform: translate(-50%, -50%) scale(1); } }
@@ -564,6 +584,8 @@ body {
   .hud-label { font-size: 6px; }
   .hud-progress-caption, .hud-level-name { font-size: 5px; }
   .arena-topline { margin-top: 100px; }
+  .hint-reveal { top: 113px; min-height: 58px; }
+  .hint-reveal__text { font-size: 11px; }
   .arena-dashboard { min-height: 0; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 auto; }
   .arena-platform { width: 100%; max-width: 340px; grid-column: 1 / -1; grid-row: 1; }
   .arena-side-panel { min-height: 102px; gap: 5px; padding: 9px; }

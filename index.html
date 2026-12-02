@@ -139,14 +139,21 @@
               <div class="hud-hearts" id="hud-hearts" aria-label="3 lives"><span class="is-alive">♥</span><span class="is-alive">♥</span><span class="is-alive">♥</span></div>
             </section>
             <section class="hud-module hud-hints" aria-label="Available hints">
-              <span class="hud-label">HINTS</span>
-              <strong class="hud-hints-value" id="hud-hints-value">03</strong>
+              <span class="hud-label">AVAILABLE</span>
+              <button class="hud-hint-button" id="hud-hint-button" type="button" data-action="request-hint" aria-label="Use a hint. 2 remaining">
+                <span class="hud-hint-icon" aria-hidden="true">✦</span><span>HINT</span><strong class="hud-hints-value" id="hud-hints-value">02</strong>
+              </button>
             </section>
             <section class="hud-module hud-progress" aria-label="Level progress">
               <div class="hud-progress-heading"><span class="hud-label">SIGNAL</span><span class="hud-progress-value" id="hud-progress-value">0%</span></div>
               <div class="hud-progress-track" id="hud-progress-track" role="progressbar" aria-label="Current level progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="hud-progress-fill"></span><i></i><i></i><i></i><i></i></div>
               <span class="hud-progress-caption" id="hud-progress-caption">FIELD SYNCHRONIZING</span>
             </section>
+          </div>
+          <div class="hint-reveal" id="hint-reveal" role="status" aria-live="polite" aria-atomic="true" hidden>
+            <span class="hint-reveal__icon" aria-hidden="true">✧</span>
+            <span class="hint-reveal__content"><span class="hint-reveal__label">FIELD CLUE</span><span class="hint-reveal__text" id="hint-reveal-text"></span></span>
+            <button class="hint-reveal__close" type="button" data-action="dismiss-hint" aria-label="Dismiss hint">×</button>
           </div>
           <div class="arena-topline">
             <button class="arena-exit" type="button" data-action="arena-setup"><span aria-hidden="true">←</span> LEVEL SELECT</button>
