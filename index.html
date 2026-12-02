@@ -199,6 +199,18 @@
             <button class="arena-menu-button" type="button" data-action="arena-menu">MAIN MENU <span aria-hidden="true">↗</span></button>
           </div>
         </section>
+
+        <section class="screen-view game-over-screen" data-screen="game-over" aria-labelledby="game-over-heading" hidden>
+          <div class="game-over-aura" aria-hidden="true"><span></span><i></i><b></b></div>
+          <p class="eyebrow"><span class="eyebrow__line"></span>SIGNAL LOST</p>
+          <h2 class="game-over-title" id="game-over-heading">GAME <span>OVER</span></h2>
+          <p class="game-over-message">Your energy can shine again. Start a fresh run from the beginning.</p>
+          <div class="game-over-score"><span>FINAL SCORE</span><strong id="game-over-score">000000</strong></div>
+          <div class="game-over-actions">
+            <button class="neon-button neon-button--play" type="button" data-action="restart-game"><span>RESTART FROM LEVEL 1</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+            <button class="game-over-menu-button" type="button" data-action="game-over-menu">RETURN TO MAIN MENU</button>
+          </div>
+        </section>
       </div>
       <div class="corner-mark corner-mark--top-left" aria-hidden="true"></div>
       <div class="corner-mark corner-mark--top-right" aria-hidden="true"></div>

@@ -74,6 +74,10 @@
   let musicNoteIndex = 0;
   let activeMusicNotes = new Set();
   let shakeTimer = 0;
+  let damageFlashTimer = 0;
+  let lifeLossLocked = false;
+  let gameOver = false;
+  const activeCollisions = new Set();
   let feedbackTimer = 0;
   let animationFrame = 0;
   let movementFrame = 0;
@@ -276,6 +280,12 @@
   function setLevel(level, resetRun = false) {
     const safeLevel = Math.min(7, Math.max(1, Math.floor(Number(level) || 1)));
     gameState.level = safeLevel;
+    gameState.lives = 3;
+    lifeLossLocked = false;
+    gameOver = false;
+    activeCollisions.clear();
+    gameStage?.classList.remove('life-hit');
+    window.clearTimeout(damageFlashTimer);
     if (resetRun) {
       gameState.score = 0;
       gameState.lives = 3;
@@ -313,6 +323,49 @@
     updateGameHud();
   }
 
+  function loseLife(reason = 'collision') {
+    if (gameOver || lifeLossLocked || gameState.lives <= 0) return false;
+    lifeLossLocked = true;
+    gameState.lives = Math.max(0, gameState.lives - 1);
+    const lostHeart = document.querySelectorAll('#hud-hearts span')[gameState.lives];
+    if (lostHeart) {
+      lostHeart.classList.remove('is-losing');
+      void lostHeart.offsetWidth;
+      lostHeart.classList.add('is-losing');
+    }
+    updateGameHud();
+
+    gameStage?.classList.remove('life-hit');
+    void gameStage?.offsetWidth;
+    gameStage?.classList.add('life-hit');
+    window.clearTimeout(damageFlashTimer);
+    damageFlashTimer = window.setTimeout(() => gameStage?.classList.remove('life-hit'), 560);
+    triggerScreenShake();
+    if (reason === 'incorrect') playSoundEffect();
+
+    if (gameState.lives === 0) {
+      gameOver = true;
+      const finalScore = document.querySelector('#game-over-score');
+      if (finalScore) finalScore.textContent = String(gameState.score).padStart(6, '0');
+      window.setTimeout(() => showScreen('game-over'), 650);
+    } else {
+      window.setTimeout(() => { lifeLossLocked = false; }, 850);
+    }
+    return true;
+  }
+
+  function reportCollision(collisionId = 'arena-contact') {
+    const id = String(collisionId);
+    if (activeCollisions.has(id)) return false;
+    if (!loseLife('collision')) return false;
+    activeCollisions.add(id);
+    return true;
+  }
+
+  function clearCollision(collisionId = 'arena-contact') {
+    activeCollisions.delete(String(collisionId));
+  }
+
   function setHints(hints) {
     gameState.hints = Math.max(0, Math.floor(Number(hints) || 0));
     updateGameHud();
@@ -328,13 +381,20 @@
     setLevel,
     setLives,
     setHints,
-    setProgress
+    setProgress,
+    loseLife,
+    reportCollision,
+    clearCollision,
+    reportIncorrectAttempt: () => loseLife('incorrect')
   });
 
   window.addEventListener('game:score', (event) => awardScore(event.detail?.points));
   window.addEventListener('game:lives', (event) => setLives(event.detail?.lives));
   window.addEventListener('game:hints', (event) => setHints(event.detail?.hints));
   window.addEventListener('game:progress', (event) => setProgress(event.detail?.progress));
+  window.addEventListener('game:collision', (event) => reportCollision(event.detail?.id || 'arena-contact'));
+  window.addEventListener('game:collision-end', (event) => clearCollision(event.detail?.id || 'arena-contact'));
+  window.addEventListener('game:incorrect-attempt', () => loseLife('incorrect'));
   updateGameHud();
 
   function getMovementElements() {
@@ -581,6 +641,14 @@
       if (action === 'back-menu') showScreen('menu');
       if (action === 'arena-setup') showScreen('setup');
       if (action === 'arena-menu') showScreen('menu');
+      if (action === 'restart-game') {
+        setLevel(1, true);
+        showScreen('arena');
+      }
+      if (action === 'game-over-menu') {
+        setLevel(1, true);
+        showScreen('menu');
+      }
       if (action === 'tutorial-next') {
         tutorialStep = Math.min(tutorialSteps.length - 1, tutorialStep + 1);
         renderTutorial();

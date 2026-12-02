@@ -454,6 +454,27 @@ body {
 .arena-bottomline { color: #8392ae; font-family: var(--mono); font-size: 8px; letter-spacing: .12em; }
 .arena-bottomline p { display: flex; align-items: center; gap: 8px; margin: 0; }
 .arena-pulse-dot { width: 5px; height: 5px; border-radius: 50%; background: rgb(var(--arena-accent)); box-shadow: 0 0 9px rgba(var(--arena-accent), .8); animation: star-twinkle 1.7s ease-in-out infinite; }
+.game-stage.life-hit::after { position: absolute; z-index: 20; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(255, 54, 100, .06), rgba(255, 34, 79, .29)); box-shadow: inset 0 0 90px rgba(255, 32, 75, .48); content: ''; animation: damage-flash .52s ease-out both; }
+.hud-hearts span.is-losing { animation: heart-loss .55s ease-out both !important; }
+.game-over-screen { position: relative; isolation: isolate; min-height: 100%; justify-content: center; overflow: hidden; }
+.game-over-screen::before { position: absolute; z-index: -1; inset: 0; background: radial-gradient(ellipse at center, rgba(122, 39, 107, .24), transparent 58%), radial-gradient(ellipse at 50% 100%, rgba(52, 83, 171, .18), transparent 52%); content: ''; }
+.game-over-aura { position: absolute; z-index: -1; top: 50%; left: 50%; display: grid; width: min(65vw, 430px); aspect-ratio: 1; place-items: center; transform: translate(-50%, -50%); }
+.game-over-aura span, .game-over-aura i, .game-over-aura b { position: absolute; display: block; border: 1px solid rgba(255, 110, 178, .24); border-radius: 50%; }
+.game-over-aura span { inset: 0; box-shadow: 0 0 60px rgba(194, 64, 164, .12), inset 0 0 45px rgba(194, 64, 164, .08); animation: game-over-orbit 22s linear infinite; }
+.game-over-aura i { inset: 14%; border-color: rgba(130, 113, 255, .28); animation: game-over-orbit 18s linear infinite reverse; }
+.game-over-aura b { inset: 30%; border-color: rgba(255, 136, 195, .38); box-shadow: 0 0 34px rgba(255, 136, 195, .16); animation: game-over-pulse 3s ease-in-out infinite; }
+.game-over-screen > .eyebrow { z-index: 1; margin-bottom: 12px; color: #e2a8ce; }
+.game-over-title { z-index: 1; margin: 0; color: #f5eefe; font-size: clamp(36px, 7vw, 72px); font-weight: 500; letter-spacing: .16em; text-shadow: 0 0 36px rgba(255, 97, 176, .25); }
+.game-over-title span { color: #ff91d2; text-shadow: 0 0 28px rgba(255, 97, 176, .65); }
+.game-over-message { z-index: 1; max-width: 430px; margin: 15px 0 0; color: #a4a9c2; font-size: 12px; line-height: 1.7; }
+.game-over-score { z-index: 1; display: flex; min-width: 180px; flex-direction: column; gap: 7px; margin: 24px 0; padding: 14px 28px; border: 1px solid rgba(255, 145, 210, .28); background: rgba(23, 18, 42, .6); box-shadow: inset 0 0 22px rgba(158, 97, 255, .08); }
+.game-over-score span { color: #8792af; font-family: var(--mono); font-size: 8px; letter-spacing: .16em; }
+.game-over-score strong { color: #f3d9ff; font-family: var(--mono); font-size: 24px; font-weight: 500; letter-spacing: .1em; text-shadow: 0 0 16px rgba(193, 123, 255, .5); }
+.game-over-actions { z-index: 1; display: grid; width: min(100%, 350px); gap: 10px; }
+.game-over-actions .neon-button { padding: 0 42px; font-size: 9px; }
+.game-over-menu-button { min-height: 42px; border: 1px solid rgba(148, 157, 190, .2); border-radius: 3px; background: rgba(16, 20, 39, .58); color: #aeb9d0; font-family: var(--mono); font-size: 8px; letter-spacing: .13em; cursor: pointer; transition: .2s ease; }
+.game-over-menu-button:hover { border-color: rgba(81, 228, 242, .55); color: #c8fbff; box-shadow: 0 0 18px rgba(81, 228, 242, .1); }
+.game-over-menu-button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 @keyframes arena-drift { to { transform: translate3d(4%, 2%, 0); } }
 @keyframes arena-bloom { to { opacity: .72; transform: translateY(-10px) scale(1.08); } }
 @keyframes particle-rise { 0%, 100% { opacity: .18; transform: translate3d(0, 0, 0); } 50% { opacity: .9; transform: translate3d(12px, -38px, 0); } }
@@ -470,6 +491,10 @@ body {
 @keyframes hud-score-bump { 45% { color: rgb(var(--arena-accent)); transform: scale(1.16); text-shadow: 0 0 20px rgba(var(--arena-primary), .95); } }
 @keyframes hud-points-rise { 0% { opacity: 0; transform: translateY(9px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-18px); } }
 @keyframes hud-heart-beat { 0%, 85%, 100% { transform: scale(1); } 92% { transform: scale(1.18); } }
+@keyframes heart-loss { 0% { opacity: 1; color: #ff8acb; filter: drop-shadow(0 0 9px #ff5b94); transform: scale(1.35); } 55% { opacity: .8; color: #ff475e; transform: scale(.85) rotate(-12deg); } 100% { opacity: .38; color: #52617e; filter: grayscale(1); transform: scale(.72); } }
+@keyframes damage-flash { 0% { opacity: 0; } 18% { opacity: 1; } 55% { opacity: .55; } 100% { opacity: 0; } }
+@keyframes game-over-orbit { to { transform: rotate(360deg) scaleX(.78); } }
+@keyframes game-over-pulse { 50% { transform: scale(1.08); opacity: .62; } }
 @keyframes player-idle { 0%, 100% { transform: translateY(0) rotate(-2deg); filter: saturate(1); } 50% { transform: translateY(-7px) rotate(2deg); filter: saturate(1.18) brightness(1.12); } }
 @keyframes player-move-lean { from { transform: translateY(1px) rotate(calc(var(--move-angle, 0deg) - 3deg)); } to { transform: translateY(-3px) rotate(calc(var(--move-angle, 0deg) + 3deg)); } }
 @keyframes player-core-pulse { 50% { transform: translate(-50%, -50%) scale(1.2); box-shadow: 0 0 12px 4px #d8ffff, 0 0 23px 9px rgba(81, 228, 242, 1), 0 0 38px rgba(158, 97, 255, .92); } }
@@ -483,6 +508,7 @@ body {
 @keyframes setting-confirm { 0% { opacity: .4; transform: scale(.97); } 45% { opacity: 1; transform: scale(1.025); } 100% { opacity: 1; transform: scale(1); } }
 @keyframes screen-shake { 0%, 100% { transform: translate3d(0, 0, 0); } 22% { transform: translate3d(-3px, 1px, 0); } 45% { transform: translate3d(3px, -1px, 0); } 68% { transform: translate3d(-2px, 0, 0); } }
 .motion-reduced *, .motion-reduced *::before, .motion-reduced *::after { animation: none !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+.motion-reduced .hud-hearts span.is-losing { animation: none !important; }
 
 @media (max-width: 600px) {
   .game-shell { padding: 20px 16px 18px; }
