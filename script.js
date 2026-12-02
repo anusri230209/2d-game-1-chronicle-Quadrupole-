@@ -168,6 +168,8 @@
     music: true,
     soundEffects: true,
     volume: 35,
+    musicVolume: 70,
+    effectsVolume: 75,
     vibration: true,
     screenShake: true,
     brightness: 100,
@@ -182,6 +184,7 @@
   let musicTimer = null;
   let musicNoteIndex = 0;
   let activeMusicNotes = new Set();
+  let levelCompletionPlayed = false;
   let shakeTimer = 0;
   let damageFlashTimer = 0;
   let hintTimer = 0;
@@ -212,6 +215,8 @@
       if (typeof savedSettings[key] === 'boolean') settings[key] = savedSettings[key];
     }
     if (Number.isFinite(savedSettings.volume)) settings.volume = Math.min(100, Math.max(0, savedSettings.volume));
+    if (Number.isFinite(savedSettings.musicVolume)) settings.musicVolume = Math.min(100, Math.max(0, savedSettings.musicVolume));
+    if (Number.isFinite(savedSettings.effectsVolume)) settings.effectsVolume = Math.min(100, Math.max(0, savedSettings.effectsVolume));
     if (Number.isFinite(savedSettings.brightness)) settings.brightness = Math.min(130, Math.max(70, savedSettings.brightness));
   } catch {
     settings = { ...defaultSettings };
@@ -236,25 +241,35 @@
 
   function playMusicNote() {
     if (!audioContext || !musicBus || !settings.music || document.hidden) return;
-    const notes = [220, 277.18, 329.63, 440, 329.63, 277.18, 246.94, 369.99];
+    const notes = [220, 261.63, 329.63, 392, 329.63, 293.66, 196, 293.66, 246.94, 329.63, 440, 369.99];
     const now = audioContext.currentTime;
-    const oscillator = audioContext.createOscillator();
-    const envelope = audioContext.createGain();
-    oscillator.type = 'sine';
-    oscillator.frequency.setValueAtTime(notes[musicNoteIndex % notes.length], now);
-    envelope.gain.setValueAtTime(0.0001, now);
-    envelope.gain.exponentialRampToValueAtTime(0.16, now + 0.045);
-    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.78);
-    oscillator.connect(envelope);
-    envelope.connect(musicBus);
-    oscillator.onended = () => {
-      activeMusicNotes.delete(oscillator);
-      oscillator.disconnect();
-      envelope.disconnect();
+    const beat = musicNoteIndex % notes.length;
+    const root = notes[beat];
+    const duration = 0.58;
+    const playVoice = (frequency, type, peak, endAt, detune = 0) => {
+      const oscillator = audioContext.createOscillator();
+      const envelope = audioContext.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, now);
+      oscillator.detune.setValueAtTime(detune, now);
+      envelope.gain.setValueAtTime(0.0001, now);
+      envelope.gain.exponentialRampToValueAtTime(peak, now + 0.055);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, now + endAt);
+      oscillator.connect(envelope);
+      envelope.connect(musicBus);
+      oscillator.onended = () => {
+        activeMusicNotes.delete(oscillator);
+        oscillator.disconnect();
+        envelope.disconnect();
+      };
+      activeMusicNotes.add(oscillator);
+      oscillator.start(now);
+      oscillator.stop(now + endAt + 0.015);
     };
-    activeMusicNotes.add(oscillator);
-    oscillator.start(now);
-    oscillator.stop(now + 0.8);
+
+    playVoice(root, 'sine', 0.25, duration);
+    playVoice(root * 1.5, 'triangle', 0.055, duration * 0.78, -4);
+    if (beat % 4 === 0) playVoice(root / 2, 'sine', 0.075, 1.15);
     musicNoteIndex += 1;
   }
 
@@ -266,10 +281,10 @@
       musicBus = audio.createGain();
       musicBus.connect(audio.destination);
     }
-    musicBus.gain.setTargetAtTime((settings.volume / 100) * 0.12, audio.currentTime, 0.08);
+    musicBus.gain.setTargetAtTime((settings.volume / 100) * (settings.musicVolume / 100) * 0.5, audio.currentTime, 0.12);
     if (!musicTimer) {
       playMusicNote();
-      musicTimer = window.setInterval(playMusicNote, 820);
+      musicTimer = window.setInterval(playMusicNote, 640);
     }
   }
 
@@ -285,8 +300,83 @@
     }
   }
 
+  function getEffectsGain(scale = 1) {
+    return (settings.volume / 100) * (settings.effectsVolume / 100) * scale;
+  }
+
+  function playToneSequence(notes, scale = 0.3) {
+    if (!settings.soundEffects || settings.volume <= 0 || settings.effectsVolume <= 0) return;
+    const audio = getAudioContext();
+    if (!audio) return;
+    const now = audio.currentTime;
+    const bus = audio.createGain();
+    bus.gain.setValueAtTime(getEffectsGain(scale), now);
+    bus.connect(audio.destination);
+    let longestNote = 0;
+
+    notes.forEach(([frequency, offset, duration, level = 0.2, type = 'sine']) => {
+      const start = now + offset;
+      longestNote = Math.max(longestNote, offset + duration);
+      const oscillator = audio.createOscillator();
+      const envelope = audio.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, start);
+      oscillator.frequency.exponentialRampToValueAtTime(Math.max(30, frequency * 1.08), start + duration);
+      envelope.gain.setValueAtTime(0.0001, start);
+      envelope.gain.exponentialRampToValueAtTime(level, start + 0.012);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      oscillator.connect(envelope);
+      envelope.connect(bus);
+      oscillator.onended = () => {
+        oscillator.disconnect();
+        envelope.disconnect();
+      };
+      oscillator.start(start);
+      oscillator.stop(start + duration + 0.02);
+    });
+    window.setTimeout(() => bus.disconnect(), (longestNote + 0.12) * 1000);
+  }
+
+  function playUiSound(action, button) {
+    if (!settings.soundEffects) return;
+    if (action === 'request-hint' || action === 'dismiss-hint' || action === 'tutorial-hint') return;
+    if (button?.classList.contains('level-card')) {
+      playToneSequence([[520, 0, 0.07, 0.15], [780, 0.045, 0.085, 0.11]], 0.24);
+      return;
+    }
+    if (['confirm-setup', 'restart-game', 'start-game'].includes(action)) {
+      playToneSequence([[392, 0, 0.11, 0.16], [587.33, 0.08, 0.13, 0.14], [783.99, 0.17, 0.2, 0.12]], 0.28);
+      return;
+    }
+    if (['back-menu', 'arena-setup', 'arena-menu', 'game-over-menu', 'tutorial-back'].includes(action)) {
+      playToneSequence([[460, 0, 0.08, 0.13], [320, 0.055, 0.11, 0.11]], 0.22);
+      return;
+    }
+    if (['tutorial-next', 'tutorial-hint'].includes(action)) {
+      playToneSequence([[550, 0, 0.07, 0.12], [690, 0.055, 0.1, 0.1]], 0.2);
+      return;
+    }
+    if (action === 'open-settings' || action === 'reset-settings' || button?.dataset.setting) {
+      playToneSequence([[420, 0, 0.075, 0.11], [530, 0.035, 0.08, 0.09]], 0.18);
+      return;
+    }
+    if (action === 'open-setup' || action === 'open-instructions') {
+      playToneSequence([[440, 0, 0.08, 0.12], [660, 0.06, 0.12, 0.1]], 0.22);
+      return;
+    }
+    playSoundEffect();
+  }
+
+  function playHintSound() {
+    playToneSequence([[523.25, 0, 0.16, 0.14], [783.99, 0.09, 0.2, 0.13], [1046.5, 0.19, 0.26, 0.09]], 0.24);
+  }
+
+  function playLevelCompleteSound() {
+    playToneSequence([[392, 0, 0.2, 0.16], [493.88, 0.13, 0.22, 0.16], [587.33, 0.27, 0.25, 0.17], [783.99, 0.42, 0.48, 0.13]], 0.32);
+  }
+
   function playSoundEffect() {
-    if (!settings.soundEffects || settings.volume <= 0) return;
+    if (!settings.soundEffects || settings.volume <= 0 || settings.effectsVolume <= 0) return;
     const audio = getAudioContext();
     if (!audio) return;
     const now = audio.currentTime;
@@ -296,7 +386,7 @@
     oscillator.frequency.setValueAtTime(480, now);
     oscillator.frequency.exponentialRampToValueAtTime(720, now + 0.065);
     envelope.gain.setValueAtTime(0.0001, now);
-    envelope.gain.exponentialRampToValueAtTime((settings.volume / 100) * 0.055, now + 0.008);
+    envelope.gain.exponentialRampToValueAtTime(getEffectsGain(0.055), now + 0.008);
     envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
     oscillator.connect(envelope);
     envelope.connect(audio.destination);
@@ -309,12 +399,12 @@
   }
 
   function playCrystalSound() {
-    if (!settings.soundEffects || settings.volume <= 0) return;
+    if (!settings.soundEffects || settings.volume <= 0 || settings.effectsVolume <= 0) return;
     const audio = getAudioContext();
     if (!audio) return;
     const now = audio.currentTime;
     const master = audio.createGain();
-    master.gain.setValueAtTime((settings.volume / 100) * 0.34, now);
+    master.gain.setValueAtTime(getEffectsGain(0.34), now);
     master.connect(audio.destination);
 
     for (const [frequency, offset, duration] of [[660, 0, 0.2], [990, 0.055, 0.24], [1320, 0.11, 0.3]]) {
@@ -340,12 +430,12 @@
   }
 
   function playImpactSound(obstacleType = 'barrier') {
-    if (!settings.soundEffects || settings.volume <= 0) return;
+    if (!settings.soundEffects || settings.volume <= 0 || settings.effectsVolume <= 0) return;
     const audio = getAudioContext();
     if (!audio) return;
     const now = audio.currentTime;
     const master = audio.createGain();
-    master.gain.setValueAtTime((settings.volume / 100) * 0.22, now);
+    master.gain.setValueAtTime(getEffectsGain(0.22), now);
     master.connect(audio.destination);
     const baseFrequency = obstacleType === 'laser' ? 170 : obstacleType === 'ring' ? 245 : obstacleType === 'orb' ? 310 : 205;
     const oscillator = audio.createOscillator();
@@ -461,24 +551,25 @@
     if (!animationsEnabled) return;
     const arena = document.querySelector('#arena-screen');
     if (!arena || arena.hidden) return;
-    arena.classList.remove('is-cinematic-zoom', 'is-cinematic-impact', 'is-cinematic-collect', 'is-slow-motion');
+    arena.classList.remove('is-cinematic-zoom', 'is-cinematic-impact', 'is-cinematic-collect', 'is-cinematic-complete', 'is-slow-motion');
     void arena.offsetWidth;
-    arena.classList.add('is-cinematic-zoom', 'is-slow-motion', kind === 'collect' ? 'is-cinematic-collect' : 'is-cinematic-impact');
+    const cinematicClass = kind === 'collect' ? 'is-cinematic-collect' : kind === 'complete' ? 'is-cinematic-complete' : 'is-cinematic-impact';
+    arena.classList.add('is-cinematic-zoom', 'is-slow-motion', cinematicClass);
     window.clearTimeout(cinematicTimer);
     cinematicTimer = window.setTimeout(() => {
-      arena.classList.remove('is-cinematic-zoom', 'is-cinematic-impact', 'is-cinematic-collect', 'is-slow-motion');
-    }, kind === 'collect' ? 620 : 760);
-    slowMotionUntil = Math.max(slowMotionUntil, performance.now() + (kind === 'collect' ? 260 : 340));
-    spawnCinematicLightning(kind === 'collect' ? 1 : 2);
+      arena.classList.remove('is-cinematic-zoom', 'is-cinematic-impact', 'is-cinematic-collect', 'is-cinematic-complete', 'is-slow-motion');
+    }, kind === 'complete' ? 1050 : kind === 'collect' ? 620 : 760);
+    slowMotionUntil = Math.max(slowMotionUntil, performance.now() + (kind === 'complete' ? 520 : kind === 'collect' ? 260 : 340));
+    spawnCinematicLightning(kind === 'complete' ? 3 : kind === 'collect' ? 1 : 2);
   }
 
   function playGameOverSound() {
-    if (!settings.soundEffects || settings.volume <= 0) return;
+    if (!settings.soundEffects || settings.volume <= 0 || settings.effectsVolume <= 0) return;
     const audio = getAudioContext();
     if (!audio) return;
     const now = audio.currentTime;
     const master = audio.createGain();
-    master.gain.setValueAtTime((settings.volume / 100) * 0.16, now);
+    master.gain.setValueAtTime(getEffectsGain(0.16), now);
     master.connect(audio.destination);
 
     for (const [frequency, type, duration, level] of [[330, 'sawtooth', 0.72, 0.16], [220, 'triangle', 0.9, 0.12]]) {
@@ -808,8 +899,11 @@
   function setLevel(level, resetRun = false) {
     const safeLevel = Math.min(7, Math.max(1, Math.floor(Number(level) || 1)));
     gameState.level = safeLevel;
+    gameState.progress = 0;
+    levelCompletionPlayed = false;
     gameState.lives = 3;
     gameState.hints = 2;
+    levelCompletionPlayed = false;
     lifeLossLocked = false;
     gameOver = false;
     activeCollisions.clear();
@@ -818,7 +912,7 @@
     gameStage?.classList.remove('life-hit');
     gameStage?.classList.remove('is-ending');
     window.clearTimeout(cinematicTimer);
-    document.querySelector('#arena-screen')?.classList.remove('is-cinematic-zoom', 'is-cinematic-impact', 'is-cinematic-collect', 'is-slow-motion');
+    document.querySelector('#arena-screen')?.classList.remove('is-cinematic-zoom', 'is-cinematic-impact', 'is-cinematic-collect', 'is-cinematic-complete', 'is-slow-motion');
     slowMotionUntil = 0;
     window.clearTimeout(damageFlashTimer);
     dismissHint();
@@ -960,6 +1054,7 @@
 
     gameState.hints -= 1;
     updateGameHud();
+    playHintSound();
     clueText.textContent = clues[clueIndex];
     reveal.hidden = false;
     reveal.classList.remove('is-revealing');
@@ -971,8 +1066,19 @@
   }
 
   function setProgress(progress) {
+    const previousProgress = gameState.progress;
     gameState.progress = Math.min(100, Math.max(0, Math.floor(Number(progress) || 0)));
     updateGameHud();
+    if (gameState.progress >= 100 && previousProgress < 100 && !levelCompletionPlayed) {
+      levelCompletionPlayed = true;
+      playLevelCompleteSound();
+      triggerCinematicMoment('complete');
+      window.dispatchEvent(new CustomEvent('game:level-complete', { detail: { level: gameState.level, score: gameState.score, source: 'hud' } }));
+    }
+  }
+
+  function completeLevel() {
+    setProgress(100);
   }
 
   window.illuminatedGame = Object.freeze({
@@ -981,6 +1087,7 @@
     setLives,
     setHints,
     setProgress,
+    completeLevel,
     requestHint,
     loseLife,
     reportCollision,
@@ -992,6 +1099,9 @@
   window.addEventListener('game:lives', (event) => setLives(event.detail?.lives));
   window.addEventListener('game:hints', (event) => setHints(event.detail?.hints));
   window.addEventListener('game:progress', (event) => setProgress(event.detail?.progress));
+  window.addEventListener('game:level-complete', (event) => {
+    if (event.detail?.source !== 'hud') completeLevel();
+  });
   window.addEventListener('game:collision', (event) => reportCollision(event.detail?.id || 'arena-contact'));
   window.addEventListener('game:collision-end', (event) => clearCollision(event.detail?.id || 'arena-contact'));
   window.addEventListener('game:incorrect-attempt', () => loseLife('incorrect'));
@@ -1342,7 +1452,7 @@
     const clickedButton = event.target.closest('button');
     if (clickedButton) {
       if (settings.music && clickedButton.dataset.setting !== 'music') startMusic();
-      if (settings.soundEffects) playSoundEffect();
+      if (settings.soundEffects) playUiSound(clickedButton.dataset.action, clickedButton);
       triggerVibration();
       if (!['request-hint', 'dismiss-hint'].includes(clickedButton.dataset.action)) triggerScreenShake();
     }
@@ -1405,7 +1515,6 @@
         persistSettings();
         applySettings();
         showSettingsFeedback('SETTINGS RESET TO DEFAULTS');
-        if (settings.soundEffects) playSoundEffect();
       }
     }
 
@@ -1430,7 +1539,9 @@
       persistSettings();
       showSettingsFeedback();
       if (settingName === 'music') settings.music ? startMusic() : stopMusic();
-      if (settingName === 'soundEffects' && settings.soundEffects) playSoundEffect();
+      if (settingName === 'soundEffects' && settings.soundEffects) {
+        playToneSequence([[523.25, 0, 0.1, 0.13], [783.99, 0.07, 0.15, 0.12]], 0.2);
+      }
       if (settingName === 'vibration') triggerVibration();
     }
   });
@@ -1445,8 +1556,8 @@
     const output = document.querySelector(`#${settingName}-value`);
     if (output) output.value = `${numericValue}%`;
     if (settingName === 'brightness') shell?.style.setProperty('--game-brightness', String(numericValue / 100));
-    if (settingName === 'volume' && musicBus && audioContext) {
-      musicBus.gain.setTargetAtTime((numericValue / 100) * 0.12, audioContext.currentTime, 0.04);
+    if (['volume', 'musicVolume'].includes(settingName) && musicBus && audioContext) {
+      musicBus.gain.setTargetAtTime((settings.volume / 100) * (settings.musicVolume / 100) * 0.5, audioContext.currentTime, 0.06);
     }
 
     persistSettings();
@@ -1465,7 +1576,7 @@
       ? 'Haptic feedback on supported devices'
       : 'Not available on this device or browser';
 
-    for (const settingName of ['volume', 'brightness']) {
+    for (const settingName of ['volume', 'musicVolume', 'effectsVolume', 'brightness']) {
       const input = document.querySelector(`[data-setting-range="${settingName}"]`);
       const output = document.querySelector(`#${settingName}-value`);
       if (input) input.value = String(settings[settingName]);
@@ -1483,7 +1594,7 @@
     if (settings.music) startMusic();
     else stopMusic();
     if (musicBus && audioContext) {
-      musicBus.gain.setTargetAtTime((settings.volume / 100) * 0.12, audioContext.currentTime, 0.05);
+      musicBus.gain.setTargetAtTime((settings.volume / 100) * (settings.musicVolume / 100) * 0.5, audioContext.currentTime, 0.08);
     }
 
     if (typeof drawFrame === 'function') {
