@@ -32,46 +32,32 @@
   ];
   const tutorialSteps = [
     {
-      kicker: 'THE BIG IDEA',
-      title: 'Guide the energy',
-      description: 'Move and redirect energy until the field matches its goal. Each level gives you a fresh arrangement to figure out.',
-      visual: 'goal',
-      subtitle: 'Bring the glowing field into balance.'
-    },
-    {
-      kicker: 'YOUR CONTROLS',
-      title: 'Tap or press to move',
-      description: 'Use the arrow keys or WASD to move or redirect. Press Enter or Space to select. The level will show you what each control does.',
+      kicker: '01 · CONTROLS',
+      title: 'How to Move',
+      description: 'Use Arrow keys or W A S D to steer smoothly around the arena, or drag the on-screen touch joystick. Press Shift or tap DASH for a quick burst.',
       visual: 'controls',
-      subtitle: 'Simple moves. You are in control.'
+      subtitle: 'Smooth 360° movement on desktop and mobile.'
     },
     {
-      kicker: 'WATCH YOUR PATH',
-      title: 'Go around obstacles',
-      description: 'Obstacles block your way. Look ahead and steer around them to keep your energy moving.',
+      kicker: '02 · HAZARDS',
+      title: 'Avoid Obstacles',
+      description: 'Glowing blocks, plasma orbs, rings, barriers, and firing lasers cost 1 of your 3 lives on contact. Watch for flashing ⚠ laser warnings before beams fire!',
       visual: 'obstacles',
-      subtitle: 'A clear path keeps your run going.'
+      subtitle: 'Steer wide or use Shift Dash to pass danger.'
     },
     {
-      kicker: 'PICK UP ENERGY',
-      title: 'Collect the glow',
-      description: 'Energy objects are helpful pickups. Move into them to collect energy and keep your field powered.',
+      kicker: '03 · COLLECTIBLES',
+      title: 'Collect Rewards',
+      description: 'Move onto every shimmering crystal gem to earn score points, charge the Signal Progress bar, and unlock bonus completion stars.',
       visual: 'energy',
-      subtitle: 'Spot a glow? Move over to collect it.'
+      subtitle: 'Every crystal boosts your score and signal.'
     },
     {
-      kicker: 'THREE CHANCES',
-      title: 'Keep an eye on lives',
-      description: 'You begin with 3 lives. A mistake costs one, so watch your hearts and take your time.',
-      visual: 'lives',
-      subtitle: 'Three lives give you room to learn.'
-    },
-    {
-      kicker: 'A LITTLE HELP',
-      title: 'Use a hint for a nudge',
-      description: 'Tap HINT when you feel stuck. It offers a small pointer to help you think—never the puzzle solution.',
-      visual: 'hint',
-      subtitle: 'Hints guide you without giving it away.'
+      kicker: '04 · VICTORY',
+      title: 'Win Each Level',
+      description: 'Collect all crystals to reach 100% progress and unlock the next dimension. On Level 7, gather crystals to defeat the Hyperion Core final boss!',
+      visual: 'goal',
+      subtitle: 'Complete all 7 levels to restore the dimension.'
     }
   ];
   const levelHints = {
@@ -195,6 +181,11 @@
   let hintTimer = 0;
   let lifeLossLocked = false;
   let gameOver = false;
+  let isPaused = false;
+  let pausedAt = 0;
+  let instructionsReturnTarget = 'menu';
+  let feedbackToastTimer = 0;
+  let quickTipTimer = 0;
   const activeCollisions = new Set();
   const overlappingObstacles = new Set();
   const damagedObstacleContacts = new Set();
@@ -248,7 +239,8 @@
       levelStars: {},
       levelCrystals: {},
       achievements: [],
-      hasStarted: false
+      hasStarted: false,
+      seenInstructions: false
     };
   }
 
@@ -270,6 +262,7 @@
     base.completedLevels = validCompleted.filter((n) => n <= contiguousCompleted);
     base.unlockedLevel = Math.min(maxAllowedUnlock, Math.max(1, requestedUnlock));
     base.hasStarted = Boolean(raw.hasStarted) || base.completedLevels.length > 0 || base.unlockedLevel > 1;
+    base.seenInstructions = Boolean(raw.seenInstructions) || base.completedLevels.length > 0 || base.unlockedLevel > 1;
     base.bestTotalScore = Number.isFinite(raw.bestTotalScore) && raw.bestTotalScore > 0 ? Math.floor(raw.bestTotalScore) : 0;
 
     if (raw.bestScores && typeof raw.bestScores === 'object') {
@@ -664,6 +657,9 @@
     secondWave.className = 'impact-shockwave impact-shockwave--two';
     const core = document.createElement('i');
     core.className = 'impact-core';
+    const damageFloat = document.createElement('span');
+    damageFloat.className = 'impact-damage-float';
+    damageFloat.textContent = '-1 ♥ HIT!';
     const fragments = document.createDocumentFragment();
     const fragmentCount = 10;
     for (let index = 0; index < fragmentCount; index += 1) {
@@ -676,7 +672,7 @@
       fragment.style.setProperty('--fragment-delay', `${Math.random() * 70}ms`);
       fragments.append(fragment);
     }
-    effect.append(shockwave, secondWave, core, fragments);
+    effect.append(shockwave, secondWave, core, damageFloat, fragments);
 
     while (layer.children.length >= 4) layer.firstElementChild.remove();
     layer.append(effect);
@@ -954,8 +950,12 @@
       } else {
         progressCaption.textContent = gameState.progress >= 100
           ? 'SIGNAL COMPLETE'
-          : `CRYSTALS ${gameState.crystalsCollected}/${gameState.totalCrystals} · SYNCHRONIZING`;
+          : `CRYSTALS ${gameState.crystalsCollected}/${gameState.totalCrystals}`;
       }
+    }
+    const pauseSummary = document.querySelector('#pause-stats-summary');
+    if (pauseSummary) {
+      pauseSummary.textContent = `LEVEL ${String(gameState.level).padStart(2, '0')} · CRYSTALS ${gameState.crystalsCollected} / ${gameState.totalCrystals} · SCORE ${String(gameState.score).padStart(6, '0')}`;
     }
   }
 
@@ -1738,13 +1738,30 @@
     gameState.hints = 2;
     lifeLossLocked = false;
     gameOver = false;
+    isPaused = false;
+    pausedAt = 0;
     activeCollisions.clear();
     overlappingObstacles.clear();
     damagedObstacleContacts.clear();
     gameStage?.classList.remove('life-hit');
     gameStage?.classList.remove('is-ending');
     window.clearTimeout(cinematicTimer);
-    document.querySelector('#arena-screen')?.classList.remove('is-cinematic-zoom', 'is-cinematic-impact', 'is-cinematic-collect', 'is-cinematic-complete', 'is-slow-motion');
+    window.clearTimeout(feedbackToastTimer);
+    window.clearTimeout(quickTipTimer);
+    const toastEl = document.querySelector('#arena-feedback-toast');
+    if (toastEl) toastEl.hidden = true;
+    const pauseOverlay = document.querySelector('#pause-overlay');
+    if (pauseOverlay) pauseOverlay.hidden = true;
+    document.querySelector('#arena-screen')?.classList.remove('is-cinematic-zoom', 'is-cinematic-impact', 'is-cinematic-collect', 'is-cinematic-complete', 'is-slow-motion', 'is-paused');
+    const quickTipEl = document.querySelector('#arena-quick-tip');
+    if (quickTipEl) {
+      if (safeLevel === 1) {
+        quickTipEl.hidden = false;
+        quickTipTimer = window.setTimeout(() => { quickTipEl.hidden = true; }, 4500);
+      } else {
+        quickTipEl.hidden = true;
+      }
+    }
     slowMotionUntil = 0;
     window.clearTimeout(damageFlashTimer);
     dismissHint();
@@ -1829,6 +1846,17 @@
     }, 650);
   }
 
+  function showArenaFeedbackToast(message, durationMs = 1700) {
+    const toast = document.querySelector('#arena-feedback-toast');
+    if (!toast) return;
+    toast.textContent = message;
+    toast.hidden = false;
+    window.clearTimeout(feedbackToastTimer);
+    feedbackToastTimer = window.setTimeout(() => {
+      toast.hidden = true;
+    }, durationMs);
+  }
+
   function loseLife(reason = 'collision', collisionInfo = null) {
     const arena = document.querySelector('#arena-screen');
     if (gameOver || lifeLossLocked || levelCompletionPlayed || gameState.lives <= 0 || !arena || arena.hidden) return false;
@@ -1852,6 +1880,21 @@
       spawnImpactEffect(collisionInfo.id, collisionInfo.type);
       triggerCinematicMoment('impact');
       playImpactSound(collisionInfo.type);
+      if (collisionInfo.id) {
+        const hitObstacle = cachedObstacles.find((item) => item.dataset.obstacleId === String(collisionInfo.id));
+        if (hitObstacle && hitObstacle.dataset.obstacleType !== 'laser') {
+          const width = arenaMetrics.width || 420;
+          const height = arenaMetrics.height || 310;
+          const ox = hitObstacle._xPx ?? ((Number(hitObstacle.dataset.baseX) / 100) * width);
+          const oy = hitObstacle._yPx ?? ((Number(hitObstacle.dataset.baseY) / 100) * height);
+          const rx = playerMotion.x - ox;
+          const ry = playerMotion.y - oy;
+          const rDist = Math.hypot(rx, ry) || 1;
+          const recoilSpeed = getBaseMoveSpeed() * 0.72;
+          playerMotion.vx = (rx / rDist) * recoilSpeed;
+          playerMotion.vy = (ry / rDist) * recoilSpeed;
+        }
+      }
       if (settings.vibration && vibrationSupported) {
         try { navigator.vibrate([22, 24, 14]); } catch { /* Unsupported implementations should not block play. */ }
       }
@@ -1860,14 +1903,16 @@
     }
 
     if (gameState.lives === 0) {
+      showArenaFeedbackToast('NO LIVES LEFT · SIGNAL LOST', 900);
       finishGameOver();
     } else {
+      showArenaFeedbackToast(`HIT OBSTACLE! -1 ♥ (${gameState.lives} ${gameState.lives === 1 ? 'LIFE' : 'LIVES'} LEFT)`);
       const playerEl = document.querySelector('#arena-player');
       playerEl?.classList.add('is-invulnerable');
       window.setTimeout(() => {
         lifeLossLocked = false;
         playerEl?.classList.remove('is-invulnerable');
-      }, 850);
+      }, 950);
     }
     return true;
   }
@@ -2371,6 +2416,9 @@
     }),
     startNewGame,
     continueGame: continueLatestLevel,
+    pauseGame,
+    resumeGame,
+    isPaused: () => isPaused,
     getProgress: () => ({
       ...progressData,
       completedLevels: [...progressData.completedLevels],
@@ -2491,13 +2539,17 @@
       const sin = Math.sin(radians);
       const localX = Math.abs(dx * cos + dy * sin);
       const localY = Math.abs(-dx * sin + dy * cos);
-      const nearestX = Math.max(0, localX - halfWidth);
-      const nearestY = Math.max(0, localY - halfHeight);
+      const trimW = Math.max(4, halfWidth - 2.5);
+      const trimH = Math.max(4, halfHeight - 2);
+      const nearestX = Math.max(0, localX - trimW);
+      const nearestY = Math.max(0, localY - trimH);
       return nearestX * nearestX + nearestY * nearestY <= playerRadius * playerRadius;
     }
 
-    const nearestX = Math.max(0, Math.abs(dx) - halfWidth);
-    const nearestY = Math.max(0, Math.abs(dy) - halfHeight);
+    const trimW = Math.max(4, halfWidth - 2.5);
+    const trimH = Math.max(4, halfHeight - 2.5);
+    const nearestX = Math.max(0, Math.abs(dx) - trimW);
+    const nearestY = Math.max(0, Math.abs(dy) - trimH);
     return nearestX * nearestX + nearestY * nearestY <= playerRadius * playerRadius;
   }
 
@@ -2632,7 +2684,7 @@
 
   function updatePlayerMovement(time) {
     const { arena, platform, player } = getMovementElements();
-    if (!arena || arena.hidden || !player || document.hidden || gameOver) {
+    if (!arena || arena.hidden || !player || document.hidden || gameOver || isPaused) {
       stopPlayerMovement();
       return;
     }
@@ -2702,7 +2754,7 @@
   function dashPlayer() {
     const { arena } = getMovementElements();
     const now = performance.now();
-    if (!arena || arena.hidden || gameOver || levelCompletionPlayed || now < dashReadyAt) return;
+    if (!arena || arena.hidden || gameOver || isPaused || levelCompletionPlayed || now < dashReadyAt) return;
     const directionLength = Math.hypot(playerMotion.facingX, playerMotion.facingY) || 1;
     const dashPower = getBaseMoveSpeed() * 1.65;
     playerMotion.vx += (playerMotion.facingX / directionLength) * dashPower;
@@ -2715,7 +2767,52 @@
     updateDashStatus(now);
   }
 
-  function showScreen(name) {
+  function pauseGame() {
+    const arena = document.querySelector('#arena-screen');
+    const pauseOverlay = document.querySelector('#pause-overlay');
+    if (!arena || arena.hidden || !pauseOverlay || gameOver || levelCompletionPlayed || isPaused) return false;
+    isPaused = true;
+    pausedAt = performance.now();
+    stopPlayerMovement();
+    arena.classList.add('is-paused');
+    pauseOverlay.hidden = false;
+    updateGameHud();
+    document.querySelector('#pause-resume-btn')?.focus?.();
+    return true;
+  }
+
+  function resumeGame() {
+    const arena = document.querySelector('#arena-screen');
+    const pauseOverlay = document.querySelector('#pause-overlay');
+    if (!arena || arena.hidden || !pauseOverlay || !isPaused) return false;
+    const now = performance.now();
+    const pausedDelta = Math.max(0, now - pausedAt);
+    if (pausedDelta > 0) {
+      if (playerMotion.dashUntil > 0) playerMotion.dashUntil += pausedDelta;
+      if (dashReadyAt > 0) dashReadyAt += pausedDelta;
+      if (slowMotionUntil > 0) slowMotionUntil += pausedDelta;
+      for (const obstacle of cachedObstacles) {
+        if (obstacle.dataset.obstacleType === 'laser' && obstacle.dataset.laserCycleStart) {
+          obstacle.dataset.laserCycleStart = String(Number(obstacle.dataset.laserCycleStart) + pausedDelta);
+        }
+      }
+      if (bossState.active && !bossState.defeated) {
+        bossState.lastAttackAt += pausedDelta;
+        if (bossState.warningEndsAt > 0) bossState.warningEndsAt += pausedDelta;
+      }
+    }
+    isPaused = false;
+    pausedAt = 0;
+    pauseOverlay.hidden = true;
+    arena.classList.remove('is-paused');
+    movementLastTime = 0;
+    if (!gameOver && !document.hidden && !movementFrame) {
+      movementFrame = window.requestAnimationFrame(updatePlayerMovement);
+    }
+    return true;
+  }
+
+  function showScreen(name, options = {}) {
     window.clearTimeout(victoryExitTimer);
     if (name !== 'grand-victory') stopVictoryFireworks();
     shell?.classList.toggle('is-arena-mode', name === 'arena');
@@ -2726,10 +2823,13 @@
     menuView.scrollTop = 0;
     menuView.classList.remove('is-entering');
     requestAnimationFrame(() => menuView.classList.add('is-entering'));
-    if (name === 'arena') startPlayerMovement();
-    else {
+    if (name === 'arena') {
+      if (!options.preserveRun) startPlayerMovement();
+    } else {
       stopPlayerMovement();
-      if (name !== 'level-complete' && name !== 'grand-victory') clearBossTimersAndLayers();
+      if (name !== 'level-complete' && name !== 'grand-victory' && !options.preserveBoss) {
+        clearBossTimersAndLayers();
+      }
     }
   }
 
@@ -2805,6 +2905,13 @@
     }
     const { arena } = getMovementElements();
     if (!arena || arena.hidden || gameOver || event.altKey || event.ctrlKey || event.metaKey) return;
+    if ((event.code === 'Escape' || event.code === 'KeyP') && !event.repeat) {
+      event.preventDefault();
+      if (isPaused) resumeGame();
+      else pauseGame();
+      return;
+    }
+    if (isPaused) return;
     if (movementKeyCodes.has(event.code)) {
       event.preventDefault();
       movementKeys.add(event.code);
@@ -2841,7 +2948,17 @@
     const actionButton = event.target.closest('[data-action]');
     if (actionButton) {
       const { action } = actionButton.dataset;
-      if (action === 'new-game' || action === 'play-again') startNewGame();
+      if (action === 'new-game') {
+        if (!progressData.seenInstructions) {
+          instructionsReturnTarget = 'first-game';
+          tutorialStep = 0;
+          renderTutorial();
+          showScreen('instructions');
+        } else {
+          startNewGame();
+        }
+      }
+      if (action === 'play-again') startNewGame();
       if (action === 'victory-menu') {
         const victoryScreen = document.querySelector('#grand-victory-screen');
         stopVictoryFireworks();
@@ -2859,27 +2976,45 @@
       }
       if (action === 'continue-game') continueLatestLevel();
       if (action === 'open-setup') {
+        isPaused = false;
         syncProgressionUi();
         showScreen('setup');
       }
       if (action === 'open-instructions') {
+        instructionsReturnTarget = 'menu';
         tutorialStep = 0;
         renderTutorial();
         showScreen('instructions');
+      }
+      if (action === 'pause-instructions') {
+        instructionsReturnTarget = 'pause';
+        tutorialStep = 0;
+        renderTutorial();
+        showScreen('instructions', { preserveBoss: true });
       }
       if (action === 'open-settings') {
         syncSettingButtons();
         showScreen('settings');
       }
       if (action === 'back-menu') {
-        syncProgressionUi();
-        showScreen('menu');
+        if (instructionsReturnTarget === 'pause') {
+          instructionsReturnTarget = 'menu';
+          showScreen('arena', { preserveRun: true });
+        } else {
+          instructionsReturnTarget = 'menu';
+          syncProgressionUi();
+          showScreen('menu');
+        }
       }
+      if (action === 'pause-game') pauseGame();
+      if (action === 'resume-game') resumeGame();
       if (action === 'arena-setup') {
+        isPaused = false;
         syncProgressionUi();
         showScreen('setup');
       }
       if (action === 'arena-menu') {
+        isPaused = false;
         syncProgressionUi();
         showScreen('menu');
       }
@@ -2890,12 +3025,7 @@
           showScreen('arena');
         }
       }
-      if (action === 'replay-level') {
-        gameState.score = runScoreAtLevelStart;
-        setLevel(gameState.level, false);
-        showScreen('arena');
-      }
-      if (action === 'restart-game') {
+      if (action === 'replay-level' || action === 'restart-level' || action === 'restart-game') {
         gameState.score = runScoreAtLevelStart;
         setLevel(gameState.level, false);
         showScreen('arena');
@@ -2905,7 +3035,10 @@
         syncProgressionUi();
         showScreen('menu');
       }
-      if (action === 'request-hint') requestHint();
+      if (action === 'request-hint') {
+        if (isPaused) resumeGame();
+        requestHint();
+      }
       if (action === 'dismiss-hint') dismissHint();
       if (action === 'tutorial-next') {
         tutorialStep = Math.min(tutorialSteps.length - 1, tutorialStep + 1);
@@ -2920,8 +3053,16 @@
         if (hintDemo) hintDemo.hidden = false;
       }
       if (action === 'start-game') {
-        syncProgressionUi();
-        showScreen('setup');
+        progressData.seenInstructions = true;
+        saveProgress();
+        if (instructionsReturnTarget === 'pause') {
+          instructionsReturnTarget = 'menu';
+          showScreen('arena', { preserveRun: true });
+          resumeGame();
+        } else {
+          instructionsReturnTarget = 'menu';
+          startNewGame();
+        }
       }
       if (action === 'confirm-setup') {
         const selected = document.querySelector('.level-card.is-selected');
@@ -3202,7 +3343,7 @@
       if (settings.music) startMusic();
       drawFrame(animationsEnabled);
       const arena = document.querySelector('#arena-screen');
-      if (arena && !arena.hidden && !movementFrame) movementFrame = window.requestAnimationFrame(updatePlayerMovement);
+      if (arena && !arena.hidden && !isPaused && !movementFrame) movementFrame = window.requestAnimationFrame(updatePlayerMovement);
       const victoryScreen = document.querySelector('#grand-victory-screen');
       if (victoryScreen && !victoryScreen.hidden) startVictoryFireworks();
     }

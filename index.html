@@ -98,31 +98,34 @@
 
         <section class="screen-view tutorial-panel" data-screen="instructions" aria-labelledby="tutorial-heading" hidden>
           <button class="back-button" type="button" data-action="back-menu"><span aria-hidden="true">←</span> MAIN MENU</button>
-          <p class="eyebrow"><span class="eyebrow__line"></span>FIELD GUIDE <span class="tutorial-step-count" id="tutorial-step-count">01 / 06</span></p>
-          <h2 class="screen-heading" id="tutorial-heading">YOUR FIRST <span>MISSION</span></h2>
-          <p class="screen-subtitle" id="tutorial-subtitle">Bring the glowing field into balance.</p>
+          <p class="eyebrow"><span class="eyebrow__line"></span>HOW TO PLAY <span class="tutorial-step-count" id="tutorial-step-count">01 / 04</span></p>
+          <h2 class="screen-heading" id="tutorial-heading">HOW TO <span>PLAY</span></h2>
+          <p class="screen-subtitle" id="tutorial-subtitle">Learn the 4 core rules before entering the arena.</p>
           <div class="tutorial-progress" aria-label="Tutorial progress"><span id="tutorial-progress-bar"></span></div>
           <div class="tutorial-card" aria-live="polite" aria-atomic="true">
             <div class="tutorial-visual" id="tutorial-visual">
-              <div class="demo-field demo-field--goal">
-                <span class="demo-node demo-node--a"></span><span class="demo-node demo-node--b"></span>
-                <span class="demo-node demo-node--c"></span><span class="demo-node demo-node--d"></span>
-                <span class="demo-arrow">➜</span><span class="demo-target">✦</span>
+              <div class="demo-board demo-board--controls">
+                <span class="demo-player"></span><span class="demo-motion-arrow">➜</span>
+                <div class="demo-keys"><span>↑</span><span>W</span><span>←</span><span>A</span><span>↓</span><span>S</span><span>→</span><span>D</span></div>
+                <span class="demo-select">ARROW KEYS / WASD + SHIFT DASH</span>
               </div>
             </div>
             <div class="tutorial-copy">
-              <span class="tutorial-kicker" id="tutorial-kicker">THE BIG IDEA</span>
-              <h3 id="tutorial-title">Guide the energy</h3>
-              <p id="tutorial-description">Move and redirect energy until the field matches its goal. Each level gives you a fresh arrangement to figure out.</p>
+              <span class="tutorial-kicker" id="tutorial-kicker">01 · CONTROLS</span>
+              <h3 id="tutorial-title">How to Move</h3>
+              <p id="tutorial-description">Use Arrow keys or W A S D to steer smoothly around the arena, or drag the on-screen touch joystick. Press Shift or tap DASH for a quick speed burst.</p>
             </div>
           </div>
-          <p class="tutorial-hint-demo" id="tutorial-hint-demo" hidden role="status" aria-live="polite">Hint used: look for a helpful nudge. The puzzle is still yours to solve!</p>
+          <p class="tutorial-hint-demo" id="tutorial-hint-demo" hidden role="status" aria-live="polite">Hint preview: press H or pause anytime if you want a tactical clue.</p>
           <div class="tutorial-footer">
             <button class="tutorial-nav tutorial-nav--back" id="tutorial-back" type="button" data-action="tutorial-back" disabled><span aria-hidden="true">←</span> BACK</button>
             <div class="tutorial-dots" id="tutorial-dots" aria-label="Tutorial steps"></div>
             <button class="tutorial-nav tutorial-nav--next" id="tutorial-next" type="button" data-action="tutorial-next">NEXT <span aria-hidden="true">→</span></button>
           </div>
-          <button class="neon-button neon-button--play tutorial-start" id="tutorial-start" type="button" data-action="start-game" hidden><span>START GAME</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+          <div class="tutorial-launch-row">
+            <button class="neon-button neon-button--play tutorial-start" id="tutorial-start" type="button" data-action="start-game" hidden><span>START LEVEL 01</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+            <button class="tutorial-skip-btn" id="tutorial-skip" type="button" data-action="start-game">SKIP GUIDE &amp; PLAY ▶</button>
+          </div>
         </section>
 
         <section class="screen-view settings-panel" data-screen="settings" aria-labelledby="settings-heading" hidden>
@@ -149,22 +152,11 @@
           <div class="arena-sky" aria-hidden="true"><span class="arena-star arena-star--one"></span><span class="arena-star arena-star--two"></span><span class="arena-star arena-star--three"></span><span class="arena-star arena-star--four"></span><span class="arena-star arena-star--five"></span><span class="arena-particle arena-particle--one"></span><span class="arena-particle arena-particle--two"></span><span class="arena-particle arena-particle--three"></span><span class="arena-particle arena-particle--four"></span><span class="arena-particle arena-particle--five"></span><span class="arena-particle arena-particle--six"></span><span class="arena-orbit arena-orbit--one"></span><span class="arena-orbit arena-orbit--two"></span></div>
           <div class="arena-energy-field" aria-hidden="true"><span class="arena-energy-wave arena-energy-wave--one"></span><span class="arena-energy-wave arena-energy-wave--two"></span><span class="arena-energy-wave arena-energy-wave--three"></span><span class="arena-lightning arena-lightning--one"></span><span class="arena-lightning arena-lightning--two"></span></div>
           <div class="game-hud" aria-label="Game status">
-            <div class="hud-nav">
-              <button class="hud-nav-btn" type="button" data-action="arena-setup" aria-label="Open level select"><span aria-hidden="true">←</span> LEVELS</button>
-              <button class="hud-nav-btn" type="button" data-action="arena-menu" aria-label="Return to main menu">MENU</button>
-            </div>
             <section class="hud-module hud-level" aria-label="Current level">
               <span class="hud-label">LEVEL</span>
               <div class="hud-level-row">
                 <strong class="hud-level-number" id="hud-level-number">01</strong>
                 <span class="hud-level-name" id="hud-level-name">NEON AWAKENING</span>
-              </div>
-            </section>
-            <section class="hud-module hud-crystals" aria-label="Crystal objective">
-              <span class="hud-label">CRYSTALS</span>
-              <div class="hud-crystal-row">
-                <strong class="arena-crystal-count" id="arena-crystal-count">0 / 3</strong>
-                <div class="arena-crystal-pips" id="arena-crystal-pips" aria-hidden="true"></div>
               </div>
             </section>
             <section class="hud-module hud-score" aria-label="Score">
@@ -176,27 +168,31 @@
               <span class="hud-label">LIVES</span>
               <div class="hud-hearts" id="hud-hearts" aria-label="3 lives"><span class="is-alive">♥</span><span class="is-alive">♥</span><span class="is-alive">♥</span></div>
             </section>
-            <section class="hud-module hud-hints" aria-label="Available hints">
-              <button class="hud-hint-button" id="hud-hint-button" type="button" data-action="request-hint" aria-label="Use a hint. 2 remaining">
-                <span class="hud-hint-icon" aria-hidden="true">✦</span><span>HINT</span><strong class="hud-hints-value" id="hud-hints-value">02</strong>
-              </button>
-            </section>
             <section class="hud-module hud-progress" aria-label="Level progress">
-              <div class="hud-progress-heading"><span class="hud-label">SIGNAL</span><span class="hud-progress-value" id="hud-progress-value">0%</span></div>
+              <div class="hud-progress-heading">
+                <span class="hud-label">PROGRESS</span>
+                <span class="arena-crystal-count" id="arena-crystal-count">0 / 3</span>
+                <span class="hud-progress-value" id="hud-progress-value">0%</span>
+              </div>
               <div class="hud-progress-track" id="hud-progress-track" role="progressbar" aria-label="Current level progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="hud-progress-fill"></span><i></i><i></i><i></i><i></i></div>
-              <span class="hud-progress-caption" id="hud-progress-caption">FIELD SYNCHRONIZING</span>
+              <div class="hud-progress-meta">
+                <div class="arena-crystal-pips" id="arena-crystal-pips" aria-hidden="true"></div>
+                <span class="hud-progress-caption" id="hud-progress-caption">CRYSTALS 0/3</span>
+              </div>
             </section>
+            <div class="hud-nav hud-pause-slot">
+              <button class="hud-nav-btn hud-pause-btn" id="arena-pause-btn" type="button" data-action="pause-game" aria-label="Pause game (P or Escape)">
+                <span class="hud-pause-icon" aria-hidden="true">⏸</span>
+                <span>PAUSE</span>
+              </button>
+            </div>
           </div>
+          <div class="arena-feedback-toast" id="arena-feedback-toast" role="status" aria-live="assertive" hidden></div>
           <div class="hint-reveal" id="hint-reveal" role="status" aria-live="polite" aria-atomic="true" hidden>
             <span class="hint-reveal__icon" aria-hidden="true">✧</span>
             <span class="hint-reveal__content"><span class="hint-reveal__label">FIELD CLUE</span><span class="hint-reveal__text" id="hint-reveal-text"></span></span>
             <button class="hint-reveal__close" type="button" data-action="dismiss-hint" aria-label="Dismiss hint">×</button>
           </div>
-          <header class="arena-heading-block">
-            <h2 class="arena-title" id="arena-heading">NEON <span>AWAKENING</span></h2>
-            <p class="arena-subtitle" id="arena-subtitle">Collect all glowing crystals while avoiding obstacles.</p>
-            <span class="arena-status"><i></i> FIELD STABLE</span>
-          </header>
           <div class="boss-hud" id="boss-hud" aria-label="Final Boss health" hidden>
             <div class="boss-hud__header">
               <span class="boss-hud__title"><span class="boss-hud__icon" aria-hidden="true">❖</span> FINAL GUARDIAN · HYPERION CORE</span>
@@ -244,6 +240,7 @@
                 <span class="player-silhouette"><i class="player-fin player-fin--left"></i><i class="player-fin player-fin--right"></i><i class="player-crest"></i><b class="player-core"><i></i></b><em class="player-core-glint"></em></span>
               </div>
               <span class="platform-floor-glow"></span>
+              <p class="arena-quick-tip" id="arena-quick-tip" hidden>Move: Arrow keys / WASD · Shift: Dash · Collect glowing crystals &amp; avoid hazards</p>
             </div>
           </div>
           <div class="touch-controls" id="touch-controls" aria-label="Touch controls for movement and dash">
@@ -261,14 +258,33 @@
               <small class="touch-dash-btn__status" id="touch-dash-status">READY</small>
             </button>
           </div>
-          <div class="arena-bottomline">
-            <div class="arena-legend" aria-hidden="true">
-              <span class="legend-item legend-item--goal"><i>✦</i> COLLECT CRYSTALS</span>
-              <span class="legend-item legend-item--danger"><i>⚠</i> DODGE HAZARDS</span>
-            </div>
-            <div class="arena-control-hint" aria-label="Controls: move with arrow keys or WASD, dash with Shift">
-              <span>MOVE <b>↑ ↓ ← →</b> / <b>W A S D</b></span>
-              <span class="arena-dash-status" id="arena-dash-status" role="status" aria-live="polite">SHIFT <b>DASH READY</b></span>
+          <div class="pause-overlay" id="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-heading" hidden>
+            <div class="pause-card">
+              <p class="eyebrow"><span class="eyebrow__line"></span>SIGNAL SUSPENDED · PRESS P OR ESC TO RESUME</p>
+              <h2 class="pause-title" id="pause-heading">GAME <span>PAUSED</span></h2>
+              <h3 class="arena-title pause-mission-title" id="arena-heading">NEON <span>AWAKENING</span></h3>
+              <p class="arena-subtitle pause-mission-subtitle" id="arena-subtitle">Collect 3 glowing crystals while steering clear of slow hazards.</p>
+              <div class="pause-stats-line" id="pause-stats-summary">LEVEL 01 · CRYSTALS 0 / 3 · SCORE 000000</div>
+              <div class="pause-actions">
+                <button class="neon-button neon-button--play pause-resume-btn" id="pause-resume-btn" type="button" data-action="resume-game">
+                  <span class="button-icon" aria-hidden="true">▶</span>
+                  <span>RESUME</span>
+                  <span class="button-arrow" aria-hidden="true">↗</span>
+                </button>
+                <div class="pause-secondary-grid">
+                  <button class="complete-alt-btn" type="button" data-action="restart-level">↻ RESTART LEVEL</button>
+                  <button class="complete-alt-btn hud-hint-button" id="hud-hint-button" type="button" data-action="request-hint" aria-label="Use a hint. 2 remaining">
+                    <span class="hud-hint-icon" aria-hidden="true">✦</span><span>HINT</span><strong class="hud-hints-value" id="hud-hints-value">02</strong>
+                  </button>
+                  <button class="complete-alt-btn" type="button" data-action="pause-instructions">⌘ HOW TO PLAY</button>
+                  <button class="complete-alt-btn" type="button" data-action="arena-setup">◈ LEVEL SELECT</button>
+                  <button class="complete-alt-btn pause-menu-btn" type="button" data-action="arena-menu">⌂ MAIN MENU</button>
+                </div>
+              </div>
+              <div class="pause-controls-foot">
+                <span>MOVE <b>↑ ↓ ← →</b> / <b>W A S D</b></span>
+                <span class="arena-dash-status" id="arena-dash-status" role="status" aria-live="polite">SHIFT <b>DASH READY</b></span>
+              </div>
             </div>
           </div>
         </section>
