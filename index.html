@@ -189,6 +189,18 @@
             <h2 class="arena-title" id="arena-heading">NEON <span>AWAKENING</span></h2>
             <p class="arena-subtitle" id="arena-subtitle">A bright, welcoming field to begin your journey.</p>
           </header>
+          <div class="boss-hud" id="boss-hud" aria-label="Final Boss health" hidden>
+            <div class="boss-hud__header">
+              <span class="boss-hud__title"><span class="boss-hud__icon" aria-hidden="true">❖</span> FINAL GUARDIAN · HYPERION CORE</span>
+              <span class="boss-hud__phase" id="boss-phase-label">PHASE I</span>
+              <strong class="boss-hud__hp-text" id="boss-hp-text">120 / 120</strong>
+            </div>
+            <div class="boss-hud__track" id="boss-hp-track" role="progressbar" aria-label="Boss health" aria-valuemin="0" aria-valuemax="120" aria-valuenow="120">
+              <span class="boss-hud__trail" id="boss-hp-trail"></span>
+              <span class="boss-hud__fill" id="boss-hp-fill"></span>
+              <i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
+            </div>
+          </div>
           <div class="arena-dashboard">
             <aside class="arena-side-panel arena-side-panel--left" aria-label="Level details">
               <span class="arena-side-label">SIGNAL PATH</span>
@@ -207,6 +219,22 @@
               <span class="platform-node platform-node--one"></span><span class="platform-node platform-node--two"></span><span class="platform-node platform-node--three"></span><span class="platform-node platform-node--four"></span>
               <span class="energy-wave energy-wave--one"></span><span class="energy-wave energy-wave--two"></span><span class="energy-wave energy-wave--three"></span>
               <div class="obstacle-field" id="obstacle-field" aria-hidden="true"></div>
+              <div class="boss-attack-layer" id="boss-attack-layer" aria-hidden="true"></div>
+              <div class="boss-entity" id="boss-entity" aria-hidden="true" hidden>
+                <span class="boss-warning-aura"></span>
+                <span class="boss-ring boss-ring--outer"></span>
+                <span class="boss-ring boss-ring--middle"></span>
+                <span class="boss-ring boss-ring--inner"></span>
+                <div class="boss-blades">
+                  <span class="boss-blade boss-blade--1"></span>
+                  <span class="boss-blade boss-blade--2"></span>
+                  <span class="boss-blade boss-blade--3"></span>
+                  <span class="boss-blade boss-blade--4"></span>
+                </div>
+                <span class="boss-satellite boss-satellite--one"></span>
+                <span class="boss-satellite boss-satellite--two"></span>
+                <span class="boss-core"><i class="boss-eye"></i></span>
+              </div>
               <div class="crystal-field" id="crystal-field" aria-hidden="true"></div>
               <div class="impact-effects" id="impact-effects" aria-hidden="true"></div>
               <div class="cinematic-effects" id="cinematic-effects" aria-hidden="true"></div>

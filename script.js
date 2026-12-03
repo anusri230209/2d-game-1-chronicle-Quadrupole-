@@ -81,7 +81,7 @@
     4: ['Distance can hide relationships, not just objects.', 'Far-off lights may share a pattern with nearby ones.'],
     5: ['Energy leaves traces as it travels.', 'A path can be read by what it illuminates.'],
     6: ['Opposing forces can still find balance.', 'Stillness can reveal what motion hides.'],
-    7: ['Small details can connect the whole field.', 'The full picture may be simpler than it first appears.']
+    7: ['Collect glowing crystals to unleash Resonance Strikes against the Hyperion Core.', 'Watch for warning rings and sightlines—use Shift to dash safely through incoming waves!']
   };
   const obstacleLayouts = {
     1: [
@@ -138,15 +138,10 @@
       { type: 'orb', x: 52, y: 62, color: 'purple' }
     ],
     7: [
-      { type: 'ring', x: 24, y: 42, color: 'gold' },
-      { type: 'barrier', x: 73, y: 30, color: 'pink', angle: 38 },
-      { type: 'orb', x: 28, y: 77, color: 'violet' },
-      { type: 'block', x: 77, y: 66, color: 'cyan' },
-      { type: 'barrier', x: 51, y: 81, color: 'blue', angle: -12 },
-      { type: 'platform', x: 18, y: 57, color: 'cyan' },
-      { type: 'laser', orientation: 'rotating', x: 86, y: 45, color: 'purple' },
-      { type: 'laser', orientation: 'horizontal', x: 51, y: 68, color: 'pink' },
-      { type: 'orb', x: 49, y: 82, color: 'gold' }
+      { type: 'ring', x: 16, y: 42, color: 'gold' },
+      { type: 'ring', x: 84, y: 42, color: 'purple' },
+      { type: 'barrier', x: 22, y: 80, color: 'cyan', angle: 28 },
+      { type: 'barrier', x: 78, y: 80, color: 'pink', angle: -28 }
     ]
   };
   const crystalLayouts = {
@@ -196,7 +191,7 @@
     4: { subtitle: 'Floating platforms drift through a gravity-bent void.', challenge: 0.56 },
     5: { subtitle: 'Laser grids flare across a storm of radiant energy.', challenge: 0.69 },
     6: { subtitle: 'Quantum currents collide in a shifting, unstable field.', challenge: 0.83 },
-    7: { subtitle: 'The final dimension pulses with the full force of the field.', challenge: 1 }
+    7: { subtitle: 'The Hyperion Core guards the final dimension. Collect Resonance Crystals and dodge its waves!', challenge: 1 }
   };
   let tutorialStep = 0;
   const defaultSettings = {
@@ -493,6 +488,59 @@
 
   function playHintSound() {
     playToneSequence([[523.25, 0, 0.16, 0.14], [783.99, 0.09, 0.2, 0.13], [1046.5, 0.19, 0.26, 0.09]], 0.24);
+  }
+
+  const BOSS_MAX_HP = 120;
+  const BOSS_CRYSTAL_DAMAGE = 20;
+  const bossState = {
+    active: false,
+    hp: BOSS_MAX_HP,
+    maxHp: BOSS_MAX_HP,
+    phase: 1,
+    defeated: false,
+    xPercent: 50,
+    yPercent: 24,
+    attackMode: 'idle',
+    attackType: null,
+    nextAttackAt: 0,
+    warningEndsAt: 0,
+    patternIndex: 0,
+    pendingAngles: [],
+    waveSpawnedWave2: false,
+    projectiles: [],
+    waves: [],
+    telegraphs: [],
+    hitTimer: 0,
+    attackTimer: 0,
+    waveSpawnTimer: 0
+  };
+  let bossDefeatSequenceTimers = [];
+
+  function playBossWarningSound() {
+    playToneSequence([[330, 0, 0.14, 0.12, 'triangle'], [495, 0.12, 0.18, 0.13, 'triangle']], 0.22);
+  }
+
+  function playBossAttackSound(type = 'energy-wave') {
+    if (type === 'energy-wave') {
+      playToneSequence([[220, 0, 0.24, 0.16, 'sawtooth'], [140, 0.08, 0.3, 0.12, 'triangle']], 0.24);
+    } else if (type === 'projectile-fan') {
+      playToneSequence([[540, 0, 0.12, 0.14, 'triangle'], [720, 0.05, 0.14, 0.12, 'sine']], 0.22);
+    } else {
+      playToneSequence([[410, 0, 0.15, 0.13, 'sine'], [615, 0.06, 0.16, 0.11, 'triangle']], 0.22);
+    }
+  }
+
+  function playBossHitSound() {
+    playToneSequence([[280, 0, 0.12, 0.18, 'sawtooth'], [520, 0.04, 0.16, 0.15, 'triangle'], [860, 0.09, 0.22, 0.13, 'sine']], 0.28);
+  }
+
+  function playBossDefeatSound() {
+    playToneSequence([
+      [260, 0, 0.28, 0.18, 'sawtooth'],
+      [392, 0.14, 0.3, 0.16, 'triangle'],
+      [523.25, 0.28, 0.36, 0.16, 'sine'],
+      [783.99, 0.44, 0.55, 0.15, 'sine']
+    ], 0.32);
   }
 
   function playLevelCompleteSound() {
@@ -880,9 +928,15 @@
     if (progressFill) progressFill.style.width = `${gameState.progress}%`;
     if (progressValue) progressValue.textContent = `${gameState.progress}%`;
     if (progressCaption) {
-      progressCaption.textContent = gameState.progress >= 100
-        ? 'SIGNAL COMPLETE'
-        : `CRYSTALS ${gameState.crystalsCollected}/${gameState.totalCrystals} · SYNCHRONIZING`;
+      if (gameState.level === 7 && bossState.active) {
+        progressCaption.textContent = bossState.defeated
+          ? 'HYPERION CORE DEFEATED'
+          : `BOSS HP ${bossState.hp} / ${bossState.maxHp}`;
+      } else {
+        progressCaption.textContent = gameState.progress >= 100
+          ? 'SIGNAL COMPLETE'
+          : `CRYSTALS ${gameState.crystalsCollected}/${gameState.totalCrystals} · SYNCHRONIZING`;
+      }
     }
   }
 
@@ -1046,31 +1100,475 @@
     });
   }
 
+  function createCrystalElement(crystal, level, index) {
+    const element = document.createElement('span');
+    element.className = `energy-crystal energy-crystal--${crystal.shape} crystal-color--${crystal.color}`;
+    element.dataset.crystalId = `level-${level}-crystal-${index + 1}`;
+    element.dataset.points = String(crystal.points);
+    element.style.left = `${crystal.x}%`;
+    element.style.top = `${crystal.y}%`;
+
+    const halo = document.createElement('span');
+    halo.className = 'crystal-halo';
+    const gem = document.createElement('span');
+    gem.className = 'crystal-gem';
+    const particles = ['one', 'two', 'three', 'four'].map((name) => {
+      const spark = document.createElement('i');
+      spark.className = `crystal-spark crystal-spark--${name}`;
+      spark.setAttribute('aria-hidden', 'true');
+      return spark;
+    });
+    element.append(halo, gem, ...particles);
+    return element;
+  }
+
   function renderLevelCrystals(level) {
     const field = document.querySelector('#crystal-field');
     if (!field) return;
     const placements = crystalLayouts[level] || crystalLayouts[1];
-    field.replaceChildren(...placements.map((crystal, index) => {
-      const element = document.createElement('span');
-      element.className = `energy-crystal energy-crystal--${crystal.shape} crystal-color--${crystal.color}`;
-      element.dataset.crystalId = `level-${level}-crystal-${index + 1}`;
-      element.dataset.points = String(crystal.points);
-      element.style.left = `${crystal.x}%`;
-      element.style.top = `${crystal.y}%`;
+    field.replaceChildren(...placements.map((crystal, index) => createCrystalElement(crystal, level, index)));
+  }
 
-      const halo = document.createElement('span');
-      halo.className = 'crystal-halo';
-      const gem = document.createElement('span');
-      gem.className = 'crystal-gem';
-      const particles = ['one', 'two', 'three', 'four'].map((name) => {
-        const spark = document.createElement('i');
-        spark.className = `crystal-spark crystal-spark--${name}`;
-        spark.setAttribute('aria-hidden', 'true');
-        return spark;
+  function clearBossTimersAndLayers() {
+    window.clearTimeout(bossState.hitTimer);
+    window.clearTimeout(bossState.attackTimer);
+    window.clearTimeout(bossState.waveSpawnTimer);
+    bossDefeatSequenceTimers.forEach((id) => window.clearTimeout(id));
+    bossDefeatSequenceTimers = [];
+    bossState.hitTimer = 0;
+    bossState.attackTimer = 0;
+    bossState.waveSpawnTimer = 0;
+    bossState.projectiles = [];
+    bossState.waves = [];
+    bossState.telegraphs = [];
+    const layer = document.querySelector('#boss-attack-layer');
+    if (layer) layer.replaceChildren();
+  }
+
+  function clearBossTelegraphs() {
+    bossState.telegraphs.forEach((el) => el.remove());
+    bossState.telegraphs = [];
+  }
+
+  function getBossCenterPx() {
+    const platform = document.querySelector('.arena-platform');
+    if (!platform) return { x: 210, y: 74, width: 420, height: 310 };
+    const width = platform.clientWidth || 420;
+    const height = platform.clientHeight || 310;
+    return {
+      x: (bossState.xPercent / 100) * width,
+      y: (bossState.yPercent / 100) * height,
+      width,
+      height
+    };
+  }
+
+  function updateBossElementPosition() {
+    const bossEl = document.querySelector('#boss-entity');
+    if (!bossEl) return;
+    bossEl.style.left = `${bossState.xPercent}%`;
+    bossEl.style.top = `${bossState.yPercent}%`;
+  }
+
+  function updateBossHud(wasHit = false) {
+    const bossHud = document.querySelector('#boss-hud');
+    const hpText = document.querySelector('#boss-hp-text');
+    const hpFill = document.querySelector('#boss-hp-fill');
+    const hpTrail = document.querySelector('#boss-hp-trail');
+    const hpTrack = document.querySelector('#boss-hp-track');
+    const phaseLabel = document.querySelector('#boss-phase-label');
+    const bossEl = document.querySelector('#boss-entity');
+    const isBossLevel = gameState.level === TOTAL_LEVELS && (bossState.active || bossState.defeated);
+
+    if (bossHud) {
+      bossHud.hidden = !isBossLevel;
+      bossHud.classList.toggle('is-phase-two', bossState.phase === 2);
+      if (wasHit) {
+        bossHud.classList.remove('is-hit');
+        void bossHud.offsetWidth;
+        bossHud.classList.add('is-hit');
+      }
+    }
+    if (bossEl) {
+      bossEl.hidden = !isBossLevel;
+      bossEl.classList.toggle('is-phase-two', bossState.phase === 2);
+    }
+    const pct = Math.max(0, Math.min(100, (bossState.hp / Math.max(1, bossState.maxHp)) * 100));
+    if (hpText) hpText.textContent = `${bossState.hp} / ${bossState.maxHp}`;
+    if (hpFill) hpFill.style.width = `${pct}%`;
+    if (hpTrail) hpTrail.style.width = `${pct}%`;
+    if (hpTrack) hpTrack.setAttribute('aria-valuenow', String(bossState.hp));
+    if (phaseLabel) phaseLabel.textContent = bossState.phase === 2 ? 'PHASE II · OVERDRIVE' : 'PHASE I';
+  }
+
+  function resetBossState() {
+    clearBossTimersAndLayers();
+    bossState.active = false;
+    bossState.hp = BOSS_MAX_HP;
+    bossState.maxHp = BOSS_MAX_HP;
+    bossState.phase = 1;
+    bossState.defeated = false;
+    bossState.xPercent = 50;
+    bossState.yPercent = 24;
+    bossState.attackMode = 'idle';
+    bossState.attackType = null;
+    bossState.nextAttackAt = 0;
+    bossState.warningEndsAt = 0;
+    bossState.patternIndex = 0;
+    bossState.pendingAngles = [];
+    bossState.waveSpawnedWave2 = false;
+
+    const bossEl = document.querySelector('#boss-entity');
+    if (bossEl) {
+      bossEl.hidden = true;
+      bossEl.classList.remove('is-warning', 'is-attacking', 'is-hit', 'is-phase-two', 'is-defeated');
+    }
+    const bossHud = document.querySelector('#boss-hud');
+    if (bossHud) {
+      bossHud.hidden = true;
+      bossHud.classList.remove('is-phase-two', 'is-hit');
+    }
+  }
+
+  function initBossForLevel7() {
+    resetBossState();
+    bossState.active = true;
+    bossState.hp = BOSS_MAX_HP;
+    bossState.maxHp = BOSS_MAX_HP;
+    bossState.phase = 1;
+    bossState.defeated = false;
+    bossState.nextAttackAt = worldMotionClock + 1500;
+    gameState.totalCrystals = 6;
+    updateBossElementPosition();
+    updateBossHud(false);
+    updateGameHud();
+  }
+
+  function spawnBossStrikeBeam(fromX, fromY, toX, toY) {
+    const layer = document.querySelector('#boss-attack-layer');
+    if (!layer) return;
+    const dx = toX - fromX;
+    const dy = toY - fromY;
+    const distance = Math.max(12, Math.hypot(dx, dy));
+    const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+    const beam = document.createElement('span');
+    beam.className = 'boss-strike-beam';
+    beam.style.left = `${fromX}px`;
+    beam.style.top = `${fromY}px`;
+    beam.style.width = `${distance}px`;
+    beam.style.setProperty('--beam-angle', `${angle}deg`);
+    layer.append(beam);
+    window.setTimeout(() => beam.remove(), 500);
+  }
+
+  function spawnBossDamageExplosion(x, y, isFatal = false) {
+    const layer = document.querySelector('#impact-effects');
+    if (!layer) return;
+    const burst = document.createElement('span');
+    burst.className = 'boss-explosion';
+    burst.style.left = `${x}px`;
+    burst.style.top = `${y}px`;
+
+    const core = document.createElement('i');
+    core.className = 'boss-explosion-core';
+    const ringOne = document.createElement('i');
+    ringOne.className = 'boss-explosion-ring';
+    const ringTwo = document.createElement('i');
+    ringTwo.className = 'boss-explosion-ring boss-explosion-ring--two';
+    burst.append(core, ringOne, ringTwo);
+
+    if (animationsEnabled && settings.particles) {
+      const colors = ['#ffd46a', '#51e4f2', '#ff70d0', '#b275ff'];
+      const count = isFatal ? 26 : 16;
+      for (let index = 0; index < count; index += 1) {
+        const particle = document.createElement('i');
+        const angle = (Math.PI * 2 * index / count) + (Math.random() - 0.5) * 0.35;
+        const distance = (isFatal ? 48 : 30) + Math.random() * (isFatal ? 72 : 42);
+        particle.className = 'boss-explosion-particle';
+        particle.style.setProperty('--fragment-x', `${Math.cos(angle) * distance}px`);
+        particle.style.setProperty('--fragment-y', `${Math.sin(angle) * distance}px`);
+        particle.style.setProperty('--burst-color', colors[index % colors.length]);
+        particle.style.setProperty('--burst-delay', `${Math.random() * 65}ms`);
+        burst.append(particle);
+      }
+      spawnCinematicLightning(isFatal ? 3 : 1);
+    }
+
+    while (layer.children.length >= 8) layer.firstElementChild.remove();
+    layer.append(burst);
+    window.setTimeout(() => burst.remove(), 980);
+  }
+
+  function spawnBossOverdriveCrystals() {
+    const field = document.querySelector('#crystal-field');
+    if (!field || gameState.level !== TOTAL_LEVELS || bossState.defeated || gameOver) return;
+    const overdriveBatch = [
+      { x: 20, y: 74, color: 'gold', shape: 'diamond', points: 250 },
+      { x: 80, y: 74, color: 'cyan', shape: 'hex', points: 250 }
+    ];
+    overdriveBatch.forEach((crystal, offset) => {
+      const el = createCrystalElement(crystal, TOTAL_LEVELS, 4 + offset);
+      field.append(el);
+    });
+    if (animationsEnabled) spawnCinematicLightning(1);
+  }
+
+  function defeatBoss() {
+    if (bossState.defeated || gameState.level !== TOTAL_LEVELS) return;
+    bossState.hp = 0;
+    bossState.defeated = true;
+    bossState.active = false;
+    bossState.attackMode = 'idle';
+    clearBossTimersAndLayers();
+
+    const bossEl = document.querySelector('#boss-entity');
+    bossEl?.classList.remove('is-warning', 'is-attacking', 'is-hit');
+    bossEl?.classList.add('is-defeated');
+    updateBossHud(true);
+
+    const center = getBossCenterPx();
+    playBossDefeatSound();
+    triggerScreenShake();
+    if (settings.vibration && vibrationSupported) {
+      try { navigator.vibrate([30, 35, 45]); } catch { /* Ignore unsupported vibration. */ }
+    }
+
+    spawnBossDamageExplosion(center.x, center.y, true);
+    if (animationsEnabled) {
+      bossDefeatSequenceTimers.push(
+        window.setTimeout(() => spawnBossDamageExplosion(center.x - 28, center.y + 14, true), 200),
+        window.setTimeout(() => spawnBossDamageExplosion(center.x + 26, center.y - 12, true), 420)
+      );
+    }
+
+    gameState.progress = 100;
+    updateGameHud();
+    if (!levelCompletionPlayed) completeCurrentLevel();
+  }
+
+  function damageBoss(amount = BOSS_CRYSTAL_DAMAGE) {
+    if (gameState.level !== TOTAL_LEVELS || !bossState.active || bossState.defeated || gameOver) return false;
+    bossState.hp = Math.max(0, bossState.hp - Math.max(1, Math.floor(amount)));
+    if (bossState.hp <= bossState.maxHp * 0.5 && bossState.hp > 0) {
+      bossState.phase = 2;
+    }
+
+    const bossEl = document.querySelector('#boss-entity');
+    if (bossEl) {
+      bossEl.classList.remove('is-hit');
+      void bossEl.offsetWidth;
+      bossEl.classList.add('is-hit');
+      window.clearTimeout(bossState.hitTimer);
+      bossState.hitTimer = window.setTimeout(() => bossEl.classList.remove('is-hit'), 380);
+    }
+
+    const center = getBossCenterPx();
+    spawnBossDamageExplosion(center.x, center.y, bossState.hp <= 0);
+    triggerScreenShake();
+    updateBossHud(true);
+
+    const bossDefeatedProgress = Math.min(100, Math.round(((bossState.maxHp - bossState.hp) / bossState.maxHp) * 100));
+    if (bossState.hp <= 0) {
+      defeatBoss();
+      return true;
+    }
+
+    playBossHitSound();
+    gameState.progress = Math.min(99, bossDefeatedProgress);
+    updateGameHud();
+
+    const remainingCrystals = document.querySelectorAll('#crystal-field .energy-crystal:not([data-collected="true"])').length;
+    if (remainingCrystals === 0 && !bossState.waveSpawnedWave2) {
+      bossState.waveSpawnedWave2 = true;
+      window.clearTimeout(bossState.waveSpawnTimer);
+      bossState.waveSpawnTimer = window.setTimeout(spawnBossOverdriveCrystals, 1050);
+    }
+    return true;
+  }
+
+  function startBossWarning(nowClock) {
+    const patterns = ['energy-wave', 'projectile-fan', 'orb-spiral'];
+    const pattern = patterns[bossState.patternIndex % patterns.length];
+    bossState.patternIndex += 1;
+    bossState.attackMode = 'warning';
+    bossState.attackType = pattern;
+    const warningMs = bossState.phase === 2 ? 1000 : 1200;
+    bossState.warningEndsAt = nowClock + warningMs;
+
+    const bossEl = document.querySelector('#boss-entity');
+    bossEl?.classList.remove('is-attacking');
+    bossEl?.classList.add('is-warning');
+    playBossWarningSound();
+
+    const layer = document.querySelector('#boss-attack-layer');
+    if (!layer) return;
+    clearBossTelegraphs();
+    const { x: bossX, y: bossY, width, height } = getBossCenterPx();
+
+    if (pattern === 'energy-wave') {
+      const ring = document.createElement('span');
+      ring.className = 'boss-warning-ring';
+      ring.style.left = `${bossX}px`;
+      ring.style.top = `${bossY}px`;
+      layer.append(ring);
+      bossState.telegraphs.push(ring);
+      bossState.pendingAngles = [];
+    } else if (pattern === 'projectile-fan') {
+      const baseAngle = Math.atan2((playerMotion.y || height * 0.76) - bossY, (playerMotion.x || width * 0.5) - bossX);
+      const offsets = bossState.phase === 2 ? [-0.74, -0.37, 0, 0.37, 0.74] : [-0.46, 0, 0.46];
+      bossState.pendingAngles = offsets.map((offset) => baseAngle + offset);
+      const rayLength = Math.hypot(width, height) * 0.75;
+      bossState.pendingAngles.forEach((angle) => {
+        const ray = document.createElement('span');
+        ray.className = 'boss-telegraph-ray';
+        ray.style.left = `${bossX}px`;
+        ray.style.top = `${bossY}px`;
+        ray.style.width = `${rayLength}px`;
+        ray.style.transform = `rotate(${angle * (180 / Math.PI)}deg)`;
+        layer.append(ray);
+        bossState.telegraphs.push(ray);
       });
-      element.append(halo, gem, ...particles);
-      return element;
-    }));
+    } else {
+      const count = bossState.phase === 2 ? 6 : 4;
+      const rotationOffset = (bossState.patternIndex * 0.42);
+      bossState.pendingAngles = Array.from({ length: count }, (_, idx) => rotationOffset + (Math.PI * 2 * idx) / count);
+      bossState.pendingAngles.forEach((angle) => {
+        const marker = document.createElement('span');
+        marker.className = 'boss-warning-marker';
+        marker.style.left = `${bossX + Math.cos(angle) * 44}px`;
+        marker.style.top = `${bossY + Math.sin(angle) * 44}px`;
+        layer.append(marker);
+        bossState.telegraphs.push(marker);
+      });
+    }
+  }
+
+  function launchBossAttack(nowClock) {
+    const layer = document.querySelector('#boss-attack-layer');
+    const bossEl = document.querySelector('#boss-entity');
+    const pattern = bossState.attackType;
+    clearBossTelegraphs();
+    bossEl?.classList.remove('is-warning');
+    bossEl?.classList.add('is-attacking');
+    window.clearTimeout(bossState.attackTimer);
+    bossState.attackTimer = window.setTimeout(() => bossEl?.classList.remove('is-attacking'), 460);
+
+    playBossAttackSound(pattern);
+
+    if (layer) {
+      const { x: bossX, y: bossY, width, height } = getBossCenterPx();
+      if (pattern === 'energy-wave') {
+        const waveEl = document.createElement('span');
+        waveEl.className = `boss-energy-wave${bossState.phase === 2 ? ' is-phase-two' : ''}`;
+        waveEl.style.left = `${bossX}px`;
+        waveEl.style.top = `${bossY}px`;
+        waveEl.style.width = '48px';
+        waveEl.style.height = '48px';
+        layer.append(waveEl);
+        bossState.waves.push({
+          el: waveEl,
+          x: bossX,
+          y: bossY,
+          radius: 24,
+          maxRadius: Math.hypot(width, height) * 0.92,
+          speed: bossState.phase === 2 ? 155 : 128,
+          thickness: 11,
+          hitPlayer: false
+        });
+      } else {
+        const isSpiral = pattern === 'orb-spiral';
+        const speed = isSpiral
+          ? (bossState.phase === 2 ? 148 : 122)
+          : (bossState.phase === 2 ? 192 : 162);
+        bossState.pendingAngles.forEach((angle) => {
+          const projEl = document.createElement('span');
+          projEl.className = `boss-projectile${isSpiral ? ' is-orb-spiral' : ''}`;
+          projEl.style.left = `${bossX}px`;
+          projEl.style.top = `${bossY}px`;
+          layer.append(projEl);
+          bossState.projectiles.push({
+            el: projEl,
+            x: bossX,
+            y: bossY,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: isSpiral ? 10 : 9
+          });
+        });
+      }
+    }
+
+    bossState.attackMode = 'idle';
+    bossState.attackType = null;
+    bossState.pendingAngles = [];
+    bossState.nextAttackAt = nowClock + (bossState.phase === 2 ? 1550 : 1950);
+  }
+
+  function updateBoss(dt, nowClock, isDashing) {
+    if (gameState.level !== TOTAL_LEVELS || !bossState.active || bossState.defeated || gameOver) return;
+    const platform = document.querySelector('.arena-platform');
+    const player = document.querySelector('#arena-player');
+    if (!platform || !player) return;
+
+    const width = platform.clientWidth || 420;
+    const height = platform.clientHeight || 310;
+    const playerRadius = Math.max(12, Math.min(player.offsetWidth * 0.24, player.offsetHeight * 0.2));
+
+    if (animationsEnabled) {
+      const driftScale = bossState.phase === 2 ? 17 : 12;
+      bossState.xPercent = 50 + Math.sin(nowClock * 0.00072) * driftScale;
+      bossState.yPercent = 24 + Math.sin(nowClock * 0.00125) * 4;
+      updateBossElementPosition();
+    }
+
+    if (bossState.attackMode === 'idle' && nowClock >= bossState.nextAttackAt) {
+      startBossWarning(nowClock);
+    } else if (bossState.attackMode === 'warning' && nowClock >= bossState.warningEndsAt) {
+      launchBossAttack(nowClock);
+    }
+
+    const nextProjectiles = [];
+    for (const proj of bossState.projectiles) {
+      proj.x += proj.vx * dt;
+      proj.y += proj.vy * dt;
+      if (proj.x < -28 || proj.x > width + 28 || proj.y < -28 || proj.y > height + 28) {
+        proj.el.remove();
+        continue;
+      }
+      proj.el.style.left = `${proj.x}px`;
+      proj.el.style.top = `${proj.y}px`;
+      if (!isDashing && Math.hypot(playerMotion.x - proj.x, playerMotion.y - proj.y) <= playerRadius + proj.radius) {
+        proj.el.remove();
+        loseLife('collision', { id: 'boss-projectile', type: 'orb' });
+        continue;
+      }
+      nextProjectiles.push(proj);
+    }
+    bossState.projectiles = nextProjectiles;
+
+    const nextWaves = [];
+    for (const wave of bossState.waves) {
+      wave.radius += wave.speed * dt;
+      if (wave.radius >= wave.maxRadius) {
+        wave.el.remove();
+        continue;
+      }
+      const diameter = wave.radius * 2;
+      wave.el.style.width = `${diameter}px`;
+      wave.el.style.height = `${diameter}px`;
+      const fade = Math.max(0.18, 1 - (wave.radius / wave.maxRadius) * 0.72);
+      wave.el.style.opacity = String(fade);
+
+      if (!wave.hitPlayer && !isDashing) {
+        const dist = Math.hypot(playerMotion.x - wave.x, playerMotion.y - wave.y);
+        if (Math.abs(dist - wave.radius) <= playerRadius + wave.thickness * 0.5) {
+          wave.hitPlayer = true;
+          loseLife('collision', { id: 'boss-energy-wave', type: 'ring' });
+        }
+      }
+      nextWaves.push(wave);
+    }
+    bossState.waves = nextWaves;
   }
 
   function collectCrystal(crystal) {
@@ -1097,8 +1595,23 @@
         total: gameState.totalCrystals
       }
     }));
-    const targetProgress = Math.min(100, Math.round((gameState.crystalsCollected / Math.max(1, gameState.totalCrystals)) * 100));
-    setProgress(targetProgress);
+
+    if (gameState.level === TOTAL_LEVELS && bossState.active && !bossState.defeated) {
+      const platform = document.querySelector('.arena-platform');
+      if (platform) {
+        const pBounds = platform.getBoundingClientRect();
+        const cBounds = crystal.getBoundingClientRect();
+        const fromX = cBounds.width ? (cBounds.left + cBounds.width / 2 - pBounds.left) : playerMotion.x;
+        const fromY = cBounds.height ? (cBounds.top + cBounds.height / 2 - pBounds.top) : playerMotion.y;
+        const bossCenter = getBossCenterPx();
+        spawnBossStrikeBeam(fromX, fromY, bossCenter.x, bossCenter.y);
+      }
+      damageBoss(BOSS_CRYSTAL_DAMAGE);
+    } else {
+      const targetProgress = Math.min(100, Math.round((gameState.crystalsCollected / Math.max(1, gameState.totalCrystals)) * 100));
+      setProgress(targetProgress);
+    }
+
     window.setTimeout(() => crystal.remove(), 600);
     return true;
   }
@@ -1187,6 +1700,11 @@
     }
     renderLevelObstacles(safeLevel);
     renderLevelCrystals(safeLevel);
+    if (safeLevel === TOTAL_LEVELS) {
+      initBossForLevel7();
+    } else {
+      resetBossState();
+    }
     if (heading) {
       const words = levelName.split(' ');
       const headingLead = words.length > 1 ? words.slice(0, -1).join(' ') : 'THE';
@@ -1210,6 +1728,8 @@
     gameOver = true;
     lifeLossLocked = true;
     window.clearTimeout(levelAdvanceTimer);
+    clearBossTimersAndLayers();
+    bossState.active = false;
     movementKeys.clear();
     playerMotion.vx = 0;
     playerMotion.vy = 0;
@@ -1576,7 +2096,12 @@
 
   function setProgress(progress) {
     const previousProgress = gameState.progress;
-    gameState.progress = Math.min(100, Math.max(0, Math.floor(Number(progress) || 0)));
+    const clamped = Math.min(100, Math.max(0, Math.floor(Number(progress) || 0)));
+    if (clamped >= 100 && gameState.level === TOTAL_LEVELS && bossState.active && !bossState.defeated) {
+      defeatBoss();
+      return;
+    }
+    gameState.progress = clamped;
     updateGameHud();
     if (gameState.progress >= 100 && previousProgress < 100 && !levelCompletionPlayed) {
       completeCurrentLevel();
@@ -1617,6 +2142,18 @@
     loseLife,
     reportCollision,
     clearCollision,
+    damageBoss,
+    getBossState: () => ({
+      active: bossState.active,
+      hp: bossState.hp,
+      maxHp: bossState.maxHp,
+      phase: bossState.phase,
+      defeated: bossState.defeated,
+      attackMode: bossState.attackMode,
+      attackType: bossState.attackType,
+      projectileCount: bossState.projectiles.length,
+      waveCount: bossState.waves.length
+    }),
     startNewGame,
     continueGame: continueLatestLevel,
     getProgress: () => ({
@@ -1775,7 +2312,7 @@
     window.cancelAnimationFrame(movementFrame);
     movementKeys.clear();
     playerMotion.x = platform.clientWidth * 0.5;
-    playerMotion.y = platform.clientHeight * 0.31;
+    playerMotion.y = platform.clientHeight * (gameState.level === TOTAL_LEVELS ? 0.76 : 0.31);
     playerMotion.vx = 0;
     playerMotion.vy = 0;
     playerMotion.facingX = 0;
@@ -1855,7 +2392,7 @@
       playerMotion.vy *= drag;
     }
 
-    const isDashing = time < playerMotion.dashUntil;
+    const isDashing = time < playerMotion.dashUntil || performance.now() < playerMotion.dashUntil;
     const maxSpeed = isDashing ? 620 : 260;
     const speed = Math.hypot(playerMotion.vx, playerMotion.vy);
     if (speed > maxSpeed) {
@@ -1868,6 +2405,9 @@
     clampPlayerPosition();
     checkObstacleCollisions(previousPlayerX, previousPlayerY);
     checkCrystalCollections(previousPlayerX, previousPlayerY);
+    if (gameState.level === TOTAL_LEVELS && bossState.active && !bossState.defeated) {
+      updateBoss(dt, worldMotionClock, isDashing);
+    }
 
     const moving = Math.hypot(playerMotion.vx, playerMotion.vy) > 24;
     player.classList.toggle('is-moving', moving);
@@ -1904,7 +2444,10 @@
     menuView.classList.remove('is-entering');
     requestAnimationFrame(() => menuView.classList.add('is-entering'));
     if (name === 'arena') startPlayerMovement();
-    else stopPlayerMovement();
+    else {
+      stopPlayerMovement();
+      if (name !== 'level-complete') clearBossTimersAndLayers();
+    }
   }
 
   function renderTutorial() {

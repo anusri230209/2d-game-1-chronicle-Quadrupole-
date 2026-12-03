@@ -820,6 +820,432 @@ body {
 @keyframes dash-streak { to { opacity: .38; filter: blur(2px); transform: translateX(-50%) rotate(var(--move-angle, 0deg)) scaleY(.78); } }
 .game-stage.is-shaking { animation: screen-shake .36s ease-in-out; }
 
+/* Final Boss (Level 7) */
+.arena-screen[data-level="7"] .arena-heading-block { margin: 2px 0 -4px; }
+.arena-screen[data-level="7"] .arena-title { font-size: clamp(20px, 3.2vw, 34px); }
+.arena-screen[data-level="7"] .arena-subtitle { margin-top: 4px; font-size: 10px; }
+.boss-hud {
+  position: relative;
+  z-index: 4;
+  width: min(100%, 540px);
+  margin: 4px auto 0;
+  padding: 7px 12px 8px;
+  border: 1px solid rgba(255, 190, 92, .45);
+  border-radius: 4px;
+  background: linear-gradient(125deg, rgba(28, 15, 44, .88), rgba(14, 18, 42, .88));
+  box-shadow: 0 0 24px rgba(255, 118, 190, .18), inset 0 0 18px rgba(255, 212, 106, .08);
+  backdrop-filter: blur(8px);
+}
+.boss-hud[hidden] { display: none; }
+.boss-hud.is-phase-two {
+  border-color: rgba(255, 84, 128, .72);
+  box-shadow: 0 0 28px rgba(255, 72, 120, .28), inset 0 0 20px rgba(255, 84, 128, .12);
+}
+.boss-hud.is-hit { animation: boss-hud-flash .34s ease-out; }
+.boss-hud__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+  font-family: var(--mono);
+}
+.boss-hud__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffefc4;
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: .14em;
+}
+.boss-hud__icon { color: #ffd46a; font-size: 11px; text-shadow: 0 0 10px rgba(255, 212, 106, .9); }
+.boss-hud__phase {
+  padding: 2px 7px;
+  border: 1px solid rgba(255, 212, 106, .45);
+  border-radius: 2px;
+  background: rgba(255, 212, 106, .12);
+  color: #ffe399;
+  font-size: 7px;
+  letter-spacing: .13em;
+}
+.boss-hud.is-phase-two .boss-hud__phase {
+  border-color: rgba(255, 92, 142, .75);
+  background: rgba(255, 72, 120, .22);
+  color: #ffb8cf;
+}
+.boss-hud__hp-text {
+  color: #ffdcb8;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: .08em;
+  font-variant-numeric: tabular-nums;
+}
+.boss-hud__track {
+  position: relative;
+  height: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 212, 106, .36);
+  border-radius: 99px;
+  background: rgba(8, 9, 22, .88);
+}
+.boss-hud__trail, .boss-hud__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  border-radius: inherit;
+}
+.boss-hud__trail {
+  background: rgba(255, 240, 210, .75);
+  transition: width .7s cubic-bezier(.16, 1, .3, 1);
+}
+.boss-hud__fill {
+  background: linear-gradient(90deg, #ff5d9e, #a66bff 48%, #ffd46a);
+  box-shadow: 0 0 14px rgba(255, 190, 92, .75);
+  transition: width .28s cubic-bezier(.16, 1, .3, 1), filter .25s ease;
+}
+.boss-hud.is-phase-two .boss-hud__fill {
+  background: linear-gradient(90deg, #ff3260, #ff6bd0 52%, #ffe078);
+  box-shadow: 0 0 18px rgba(255, 64, 118, .9);
+}
+.boss-hud__track > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, .28);
+  z-index: 2;
+}
+.boss-hud__track > i:nth-of-type(1) { left: 16.66%; }
+.boss-hud__track > i:nth-of-type(2) { left: 33.33%; }
+.boss-hud__track > i:nth-of-type(3) { left: 50%; }
+.boss-hud__track > i:nth-of-type(4) { left: 66.66%; }
+.boss-hud__track > i:nth-of-type(5) { left: 83.33%; }
+
+.boss-attack-layer {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.boss-entity {
+  --boss-rgb: 255, 198, 92;
+  --boss-sec: 174, 96, 255;
+  position: absolute;
+  z-index: 5;
+  top: 24%;
+  left: 50%;
+  display: grid;
+  width: clamp(74px, 16vw, 96px);
+  height: clamp(74px, 16vw, 96px);
+  place-items: center;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: boss-float 3.4s ease-in-out infinite;
+  transition: filter .2s ease, opacity .45s ease;
+}
+.boss-entity[hidden] { display: none; }
+.boss-entity.is-phase-two {
+  --boss-rgb: 255, 82, 134;
+  --boss-sec: 255, 198, 92;
+  filter: drop-shadow(0 0 16px rgba(255, 76, 132, .55));
+}
+.boss-entity.is-warning .boss-warning-aura {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.18);
+}
+.boss-entity.is-attacking {
+  animation: boss-float 3.4s ease-in-out infinite, boss-attack-surge .42s cubic-bezier(.16, 1, .3, 1);
+}
+.boss-entity.is-hit {
+  filter: brightness(2.1) contrast(1.15);
+  animation: boss-float 3.4s ease-in-out infinite, boss-hit-recoil .36s ease-out;
+}
+.boss-entity.is-defeated {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(1.75) rotate(65deg);
+  filter: blur(6px) brightness(2.4);
+  transition: transform .85s cubic-bezier(.16, 1, .3, 1), opacity .85s ease, filter .85s ease;
+}
+.boss-warning-aura {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 136%;
+  height: 136%;
+  border: 2px dashed rgba(255, 224, 118, .9);
+  border-radius: 50%;
+  box-shadow: 0 0 24px rgba(255, 190, 74, .5), inset 0 0 18px rgba(255, 92, 148, .3);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(.72);
+  transition: opacity .2s ease, transform .25s ease;
+  animation: boss-ring-spin-cw 2.2s linear infinite;
+}
+.boss-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.boss-ring--outer {
+  width: 100%;
+  height: 100%;
+  border: 2px solid rgba(var(--boss-rgb), .78);
+  border-top-color: #fff;
+  border-bottom-color: rgba(var(--boss-sec), .9);
+  box-shadow: 0 0 18px rgba(var(--boss-rgb), .52), inset 0 0 14px rgba(var(--boss-sec), .24);
+  animation: boss-ring-spin-cw 7s linear infinite;
+}
+.boss-ring--middle {
+  width: 78%;
+  height: 78%;
+  border: 1.5px dashed rgba(255, 240, 196, .82);
+  box-shadow: 0 0 14px rgba(var(--boss-sec), .45);
+  animation: boss-ring-spin-ccw 4.8s linear infinite;
+}
+.boss-ring--inner {
+  width: 56%;
+  height: 56%;
+  border: 2px solid rgba(var(--boss-sec), .92);
+  box-shadow: 0 0 14px rgba(var(--boss-sec), .72), inset 0 0 10px rgba(255, 255, 255, .35);
+  animation: boss-ring-spin-cw 3.5s linear infinite;
+}
+.boss-entity.is-phase-two .boss-ring--outer { animation-duration: 3.6s; }
+.boss-entity.is-phase-two .boss-ring--middle { animation-duration: 2.5s; }
+.boss-blades {
+  position: absolute;
+  inset: 0;
+  animation: boss-blades-rotate 9s linear infinite;
+}
+.boss-entity.is-phase-two .boss-blades { animation-duration: 4.8s; }
+.boss-blade {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 22px;
+  border: 1px solid rgba(255, 244, 214, .88);
+  background: linear-gradient(180deg, #fff, rgba(var(--boss-rgb), .92) 45%, rgba(var(--boss-sec), .55));
+  clip-path: polygon(50% 0, 100% 65%, 50% 100%, 0 65%);
+  box-shadow: 0 0 12px rgba(var(--boss-rgb), .75);
+}
+.boss-blade--1 { transform: translate(-50%, -50%) translateY(-42px); }
+.boss-blade--2 { transform: translate(-50%, -50%) rotate(90deg) translateY(-42px); }
+.boss-blade--3 { transform: translate(-50%, -50%) rotate(180deg) translateY(-42px); }
+.boss-blade--4 { transform: translate(-50%, -50%) rotate(270deg) translateY(-42px); }
+.boss-satellite {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff, rgb(var(--boss-rgb)));
+  box-shadow: 0 0 12px 3px rgba(var(--boss-rgb), .85);
+}
+.boss-satellite--one { animation: boss-orbit-one 3.2s linear infinite; }
+.boss-satellite--two { animation: boss-orbit-two 3.2s linear infinite; }
+.boss-core {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  width: 34%;
+  height: 34%;
+  place-items: center;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 36%, #fff 0 16%, #ffe69b 36%, rgba(var(--boss-rgb), .95) 68%, rgba(var(--boss-sec), .9) 100%);
+  box-shadow: 0 0 16px 5px rgba(var(--boss-rgb), .95), 0 0 36px 10px rgba(var(--boss-sec), .55);
+  animation: boss-core-breathe 1.8s ease-in-out infinite;
+}
+.boss-eye {
+  display: block;
+  width: 36%;
+  height: 36%;
+  border-radius: 50%;
+  background: #130b26;
+  box-shadow: 0 0 6px #fff, inset 0 0 4px rgb(var(--boss-rgb));
+}
+.boss-entity.is-warning .boss-core {
+  background: radial-gradient(circle, #fff 0 25%, #ff82a8 58%, #ff3b6b 100%);
+  box-shadow: 0 0 24px 8px rgba(255, 92, 148, .98), 0 0 48px rgba(255, 212, 106, .75);
+}
+
+/* Boss Warnings & Attacks */
+.boss-warning-ring {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border: 2px dashed rgba(255, 224, 114, .92);
+  border-radius: 50%;
+  box-shadow: 0 0 14px rgba(255, 190, 74, .75), inset 0 0 14px rgba(255, 92, 148, .35);
+  transform: translate(-50%, -50%);
+  animation: boss-warning-ring-pulse .6s ease-in-out infinite alternate;
+}
+.boss-telegraph-ray {
+  position: absolute;
+  height: 3px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, rgba(255, 232, 134, .95), rgba(255, 92, 148, .85) 65%, transparent);
+  box-shadow: 0 0 10px rgba(255, 200, 92, .75);
+  transform-origin: 0 50%;
+  animation: boss-ray-telegraph .32s ease-in-out infinite alternate;
+}
+.boss-warning-marker {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border: 2px solid rgba(255, 224, 114, .95);
+  border-radius: 50%;
+  box-shadow: 0 0 14px rgba(255, 180, 74, .85);
+  transform: translate(-50%, -50%);
+  animation: boss-marker-pulse .38s ease-in-out infinite alternate;
+}
+.boss-energy-wave {
+  position: absolute;
+  border: 4px solid rgba(255, 224, 136, .95);
+  border-radius: 50%;
+  box-shadow: 0 0 16px 4px rgba(255, 102, 174, .82), inset 0 0 16px rgba(255, 212, 106, .48);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.boss-energy-wave.is-phase-two {
+  border-color: #ff9bc4;
+  box-shadow: 0 0 18px 5px rgba(255, 58, 118, .92), inset 0 0 18px rgba(255, 198, 92, .55);
+}
+.boss-projectile {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff 0 22%, #ffe08a 48%, #ff5a9e 88%);
+  box-shadow: 0 0 12px 4px rgba(255, 112, 176, .92), 0 0 24px rgba(255, 206, 98, .68);
+  transform: translate(-50%, -50%);
+}
+.boss-projectile.is-orb-spiral {
+  background: radial-gradient(circle at 35% 35%, #fff 0 20%, #a2f8ff 48%, #9e61ff 90%);
+  box-shadow: 0 0 12px 4px rgba(81, 228, 242, .9), 0 0 24px rgba(158, 97, 255, .72);
+}
+.boss-strike-beam {
+  position: absolute;
+  height: 5px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #9ffffb, #fff 50%, #ffd46a);
+  box-shadow: 0 0 16px 4px rgba(81, 228, 242, .95), 0 0 28px rgba(255, 212, 106, .8);
+  transform-origin: 0 50%;
+  animation: boss-strike-beam-flash .46s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+.boss-explosion {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+.boss-explosion-core {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 22%, #ffe38e 52%, rgba(255, 92, 174, .7) 78%, transparent);
+  box-shadow: 0 0 26px 10px rgba(255, 212, 106, .92), 0 0 54px 20px rgba(81, 228, 242, .65);
+  transform: translate(-50%, -50%);
+  animation: impact-core-flash .55s ease-out both;
+}
+.boss-explosion-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 24px;
+  height: 24px;
+  border: 2.5px solid #ffe48a;
+  border-radius: 50%;
+  box-shadow: 0 0 18px rgba(81, 228, 242, .92);
+  transform: translate(-50%, -50%);
+  animation: boss-explosion-wave .78s cubic-bezier(.12, .62, .32, 1) both;
+}
+.boss-explosion-ring--two {
+  border-color: #84f7ff;
+  animation-delay: .09s;
+  animation-duration: .95s;
+}
+.boss-explosion-particle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 10px;
+  border: 1px solid rgba(255, 255, 255, .92);
+  border-radius: 2px;
+  background: linear-gradient(180deg, #fff, var(--burst-color, #ffd46a));
+  box-shadow: 0 0 12px 3px var(--burst-color, #ffd46a);
+  transform: translate(-50%, -50%);
+  animation: impact-fragment-fly .82s cubic-bezier(.12, .62, .32, 1) var(--burst-delay, 0ms) both;
+}
+
+@keyframes boss-hud-flash {
+  0%, 100% { filter: brightness(1); }
+  35% { filter: brightness(1.45); transform: scale(1.015); }
+}
+@keyframes boss-float {
+  0%, 100% { transform: translate(-50%, -50%) translateY(0); }
+  50% { transform: translate(-50%, -50%) translateY(-8px); }
+}
+@keyframes boss-ring-spin-cw { to { transform: translate(-50%, -50%) rotate(360deg); } }
+@keyframes boss-ring-spin-ccw { to { transform: translate(-50%, -50%) rotate(-360deg); } }
+@keyframes boss-blades-rotate { to { transform: rotate(360deg); } }
+@keyframes boss-orbit-one {
+  from { transform: translate(-50%, -50%) rotate(0deg) translateX(48px); }
+  to { transform: translate(-50%, -50%) rotate(360deg) translateX(48px); }
+}
+@keyframes boss-orbit-two {
+  from { transform: translate(-50%, -50%) rotate(180deg) translateX(48px); }
+  to { transform: translate(-50%, -50%) rotate(540deg) translateX(48px); }
+}
+@keyframes boss-core-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+@keyframes boss-attack-surge {
+  0% { transform: translate(-50%, -50%) scale(1); }
+  40% { transform: translate(-50%, -50%) scale(1.16); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes boss-hit-recoil {
+  0% { transform: translate(-50%, -50%) scale(1.06); }
+  30% { transform: translate(-50%, -50%) translateX(-6px) scale(.92); }
+  65% { transform: translate(-50%, -50%) translateX(5px) scale(1.04); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes boss-warning-ring-pulse {
+  from { opacity: .45; transform: translate(-50%, -50%) scale(.85); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1.38); }
+}
+@keyframes boss-ray-telegraph {
+  from { opacity: .28; }
+  to { opacity: .95; }
+}
+@keyframes boss-marker-pulse {
+  from { opacity: .45; transform: translate(-50%, -50%) scale(.8); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1.25); }
+}
+@keyframes boss-strike-beam-flash {
+  0% { opacity: 1; transform: rotate(var(--beam-angle, 0deg)) scaleX(.1); }
+  35% { opacity: 1; transform: rotate(var(--beam-angle, 0deg)) scaleX(1); }
+  100% { opacity: 0; transform: rotate(var(--beam-angle, 0deg)) scaleX(1); }
+}
+@keyframes boss-explosion-wave {
+  0% { opacity: 1; width: 22px; height: 22px; }
+  100% { opacity: 0; width: 165px; height: 165px; }
+}
+
 @keyframes intro-exit { to { opacity: 0; filter: blur(7px); transform: scale(1.025); } }
 @keyframes menu-arrive { from { opacity: 0; filter: blur(8px); transform: translateY(18px) scale(.985); } to { opacity: 1; filter: blur(0); transform: translateY(0) scale(1); } }
 @keyframes setting-confirm { 0% { opacity: .4; transform: scale(.97); } 45% { opacity: 1; transform: scale(1.025); } 100% { opacity: 1; transform: scale(1); } }
@@ -881,6 +1307,13 @@ body {
   .arena-status, .arena-exit, .arena-menu-button { font-size: 7px; }
   .arena-orbit--one { width: 105vw; }
   .arena-orbit--two { width: 130vw; }
+  .boss-hud { padding: 5px 9px 6px; }
+  .boss-hud__title { font-size: 7px; letter-spacing: .08em; }
+  .boss-entity { width: 66px; height: 66px; }
+  .boss-blade--1 { transform: translate(-50%, -50%) translateY(-33px); }
+  .boss-blade--2 { transform: translate(-50%, -50%) rotate(90deg) translateY(-33px); }
+  .boss-blade--3 { transform: translate(-50%, -50%) rotate(180deg) translateY(-33px); }
+  .boss-blade--4 { transform: translate(-50%, -50%) rotate(270deg) translateY(-33px); }
   .progress-summary-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .level-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .complete-stats-grid { grid-template-columns: 1fr; }
