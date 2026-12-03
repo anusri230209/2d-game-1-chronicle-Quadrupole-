@@ -2744,10 +2744,17 @@
 
   if (introView && menuView) {
     introTimer = window.setTimeout(enterMenu, animationsEnabled ? 5200 : 500);
+    introView.addEventListener('click', enterMenu);
   }
 
   const movementKeyCodes = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD']);
   window.addEventListener('keydown', (event) => {
+    if (settings.music && !document.hidden) startMusic();
+    if (introView && !introView.hidden && (event.code === 'Enter' || event.code === 'Space')) {
+      event.preventDefault();
+      enterMenu();
+      return;
+    }
     const { arena } = getMovementElements();
     if (!arena || arena.hidden || gameOver || event.altKey || event.ctrlKey || event.metaKey) return;
     if (movementKeyCodes.has(event.code)) {
@@ -2756,6 +2763,8 @@
     } else if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
       event.preventDefault();
       if (!event.repeat) dashPlayer();
+    } else if (event.code === 'KeyH' && !event.repeat) {
+      requestHint();
     }
   });
   window.addEventListener('keyup', (event) => movementKeys.delete(event.code));
@@ -2765,6 +2774,14 @@
   });
 
   document.addEventListener('click', (event) => {
+    const wordmarkLink = event.target.closest('.wordmark');
+    if (wordmarkLink && menuView && !menuView.hidden) {
+      event.preventDefault();
+      syncProgressionUi();
+      showScreen('menu');
+      return;
+    }
+
     const clickedButton = event.target.closest('button');
     if (clickedButton) {
       if (settings.music && clickedButton.dataset.setting !== 'music') startMusic();
@@ -2962,7 +2979,7 @@
       musicBus.gain.setTargetAtTime((settings.volume / 100) * (settings.musicVolume / 100) * 0.5, audioContext.currentTime, 0.08);
     }
 
-    if (typeof drawFrame === 'function') {
+    if (canvas && context && typeof drawFrame === 'function') {
       window.cancelAnimationFrame(animationFrame);
       drawFrame(animationsEnabled);
     }
@@ -3032,13 +3049,13 @@
     });
   }
 
-  if (!canvas || !context) return;
-
   const particleColors = ['126, 177, 255', '158, 97, 255', '81, 228, 242'];
   let particles = [];
   let width = 0;
   let height = 0;
   let resizeFrame = 0;
+
+  if (!canvas || !context) return;
 
   function createParticle() {
     const color = particleColors[Math.floor(Math.random() * particleColors.length)];
@@ -3073,6 +3090,7 @@
   const loopDrawFrame = () => drawFrame(true);
 
   function drawFrame(animate = true) {
+    if (!context) return;
     context.clearRect(0, 0, width, height);
     const nowTime = performance.now() * 0.0012;
 
