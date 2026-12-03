@@ -61,24 +61,53 @@
     }
   ];
   const levelHints = {
-    1: ['Flip the Parchment Seal to Q+ to focus the ion straight toward the corner.', 'Toggle the Mirror Switch once (45°) so the rightward ion bounces straight down to the Collector.'],
-    2: ['Set Q1 to Q+ to steady the first turn, then rotate Switch A once (90° → 135°) to bounce UP and RIGHT.', 'Wait for the middle marginalia ink blot to fade before pulsing across to Q2.'],
-    3: ['Guide the ion across the top lane into M1 (45°), then toggle Switch B (135° / 45°) to bounce down into the lower seal.', 'Alternate Q2 polarity so the S-bend curves cleanly away from the dark marginalia ink.'],
-    4: ['The emitter fires downward: align Switch A to 45° so M1 sends the ion right and M2 sends it down.', 'Flip Q2 to Q+ along the bottom corridor and time the ink fade into the Collector.'],
-    5: ['Couple Switch A (135°) for the upper-left ascent, then Switch B to turn right-then-down around the spiral.', 'Alternate all three quadrupole seals so each leg stays centered inside the narrow glass tube.'],
-    6: ['Thread both U-bends cleanly: Switch A rotates M1 & M2 to 45°, while Switch B aligns M3 & M4 to 135°.', 'Wait for the pulsing ink margins along the vertical shafts to fade before each ion passes.'],
-    7: ['Align Switch A (M1 135°, M2 45°) and Switch B (M3 135°) to channel focused ions upward into the Hyperion Core.', 'Focus 3 resonance ion strikes into the boss seal while dodging ink waves with Shift Phase-Boost!']
+    1: ['Level 1 teaches four-pole focusing: flip SEAL I to Q+ so the drifting ion stays centered straight to DEST!', 'Avoid Q- defocusing once aligned, and use Arrow keys/WASD only for subtle nudges.'],
+    2: ['Dual Parchment Seals! Toggle SEAL I and SEAL II to Q+ to guide ions smoothly across the curved arch.', 'Click each seal individually or press 1 / 2 to alternate individual poles.'],
+    3: ['Winding Tube & Mirror Switch unlocked! Set Q1 to Q+ and click Switch A (or press E) to rotate the mirror 45°.', 'Once Mirror M1 is at 45°, rightward ions bounce straight down to DEST!'],
+    4: ['Z-Bend Chamber: toggle Switch A once (90° → 135°) so M1 bounces UP and M2 bounces RIGHT.', 'Watch the fading marginalia ink in the vertical shaft—cross when it dims to FADING!'],
+    5: ['S-Maze Manifold: align Switch A (45°) and Switch B (135° / 45°) to steer through all three turns.', 'Time each pulse between the two staggered fading marginalia ink blots.'],
+    6: ['Master Chamber: couple all three quadrupole seals and four 45° mirror panels across the double-U tube.', 'Wait for the vertical shaft ink zones to fade translucent before releasing each pulse.'],
+    7: ['Final Dimension: align Switch A (M1 135°, M2 45°) and Switch B (M3 135°) to fire focused ions into Hyperion Core!', 'Deliver 3 focused Resonance Ions while dodging boss shockwaves with Shift Phase-Boost!']
   };
   const obstacleLayouts = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [] };
   const chamberLayouts = {
+    // EARLY LEVELS (1-2): Learn ion movement, crystals, and four-pole field switching
     1: {
       ionsRequired: 2,
+      tubeRadiusPct: 14.5,
+      emitter: { x: 14, y: 50, dirX: 1, dirY: 0 },
+      collector: { x: 86, y: 50 },
+      tubeWaypoints: [{ x: 14, y: 50 }, { x: 86, y: 50 }],
+      quadrupoles: [
+        { id: 'Q1', label: 'SEAL I', x: 50, y: 50, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.0 }
+      ],
+      switches: [],
+      mirrors: [],
+      inkZones: []
+    },
+    2: {
+      ionsRequired: 2,
       tubeRadiusPct: 14,
+      emitter: { x: 14, y: 56, dirX: 1, dirY: -0.35 },
+      collector: { x: 86, y: 56 },
+      tubeWaypoints: [{ x: 14, y: 56 }, { x: 50, y: 38 }, { x: 86, y: 56 }],
+      quadrupoles: [
+        { id: 'Q1', label: 'SEAL I', x: 33, y: 46, axisDeg: -26, polarity: -1, targetPolarity: 1, strength: 1.1 },
+        { id: 'Q2', label: 'SEAL II', x: 67, y: 46, axisDeg: 26, polarity: -1, targetPolarity: 1, strength: 1.15 }
+      ],
+      switches: [],
+      mirrors: [],
+      inkZones: []
+    },
+    // MIDDLE LEVELS (3-4): Introduce winding 90-degree tubes, 45° rotating mirrors & first fading ink
+    3: {
+      ionsRequired: 2,
+      tubeRadiusPct: 13.5,
       emitter: { x: 14, y: 28, dirX: 1, dirY: 0 },
       collector: { x: 64, y: 80 },
       tubeWaypoints: [{ x: 14, y: 28 }, { x: 64, y: 28 }, { x: 64, y: 80 }],
       quadrupoles: [
-        { id: 'Q1', label: 'SEAL I', x: 36, y: 28, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.0 }
+        { id: 'Q1', label: 'SEAL I', x: 36, y: 28, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.1 }
       ],
       switches: [
         { id: 'SW1', label: 'SWITCH A', x: 76, y: 18, mirrorIds: ['M1'] }
@@ -86,19 +115,17 @@
       mirrors: [
         { id: 'M1', switchId: 'SW1', x: 64, y: 28, angleDeg: 0 }
       ],
-      inkZones: [
-        { id: 'INK1', x: 64, y: 54, radiusPct: 6.2, speed: 1.5, phase: 0.4 }
-      ]
+      inkZones: []
     },
-    2: {
-      ionsRequired: 2,
-      tubeRadiusPct: 13.5,
+    4: {
+      ionsRequired: 3,
+      tubeRadiusPct: 13,
       emitter: { x: 14, y: 74, dirX: 1, dirY: 0 },
       collector: { x: 86, y: 24 },
       tubeWaypoints: [{ x: 14, y: 74 }, { x: 48, y: 74 }, { x: 48, y: 24 }, { x: 86, y: 24 }],
       quadrupoles: [
-        { id: 'Q1', label: 'SEAL I', x: 30, y: 74, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.05 },
-        { id: 'Q2', label: 'SEAL II', x: 68, y: 24, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.05 }
+        { id: 'Q1', label: 'SEAL I', x: 30, y: 74, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.15 },
+        { id: 'Q2', label: 'SEAL II', x: 68, y: 24, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.15 }
       ],
       switches: [
         { id: 'SW1', label: 'SWITCH A', x: 34, y: 48, mirrorIds: ['M1', 'M2'] }
@@ -108,18 +135,19 @@
         { id: 'M2', switchId: 'SW1', x: 48, y: 24, angleDeg: 90 }
       ],
       inkZones: [
-        { id: 'INK1', x: 48, y: 49, radiusPct: 6.8, speed: 1.8, phase: 0 }
+        { id: 'INK1', x: 48, y: 49, radiusPct: 6.4, speed: 1.7, phase: 0 }
       ]
     },
-    3: {
+    // ADVANCED LEVELS (5-7): Combine multi-bend tubes, multi-switch 45° mirrors, fading marginalia ink & Boss
+    5: {
       ionsRequired: 3,
-      tubeRadiusPct: 13,
+      tubeRadiusPct: 12.5,
       emitter: { x: 14, y: 24, dirX: 1, dirY: 0 },
       collector: { x: 26, y: 84 },
       tubeWaypoints: [{ x: 14, y: 24 }, { x: 80, y: 24 }, { x: 80, y: 56 }, { x: 26, y: 56 }, { x: 26, y: 84 }],
       quadrupoles: [
-        { id: 'Q1', label: 'SEAL I', x: 44, y: 24, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.1 },
-        { id: 'Q2', label: 'SEAL II', x: 54, y: 56, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.1 }
+        { id: 'Q1', label: 'SEAL I', x: 44, y: 24, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.2 },
+        { id: 'Q2', label: 'SEAL II', x: 54, y: 56, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.2 }
       ],
       switches: [
         { id: 'SW1', label: 'SWITCH A', x: 88, y: 15, mirrorIds: ['M1'] },
@@ -131,64 +159,13 @@
         { id: 'M3', switchId: 'SW2', x: 26, y: 56, angleDeg: 0 }
       ],
       inkZones: [
-        { id: 'INK1', x: 62, y: 24, radiusPct: 6.4, speed: 1.9, phase: 0.2 },
-        { id: 'INK2', x: 38, y: 56, radiusPct: 6.4, speed: 2.0, phase: 2.5 }
-      ]
-    },
-    4: {
-      ionsRequired: 3,
-      tubeRadiusPct: 12.5,
-      emitter: { x: 50, y: 16, dirX: 0, dirY: 1 },
-      collector: { x: 22, y: 82 },
-      tubeWaypoints: [{ x: 50, y: 16 }, { x: 50, y: 48 }, { x: 84, y: 48 }, { x: 84, y: 82 }, { x: 22, y: 82 }],
-      quadrupoles: [
-        { id: 'Q1', label: 'SEAL I', x: 50, y: 31, axisDeg: 90, polarity: -1, targetPolarity: 1, strength: 1.15 },
-        { id: 'Q2', label: 'SEAL II', x: 54, y: 82, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.15 }
-      ],
-      switches: [
-        { id: 'SW1', label: 'SWITCH A', x: 68, y: 30, mirrorIds: ['M1', 'M2'] },
-        { id: 'SW2', label: 'SWITCH B', x: 91, y: 74, mirrorIds: ['M3'] }
-      ],
-      mirrors: [
-        { id: 'M1', switchId: 'SW1', x: 50, y: 48, angleDeg: 0 },
-        { id: 'M2', switchId: 'SW1', x: 84, y: 48, angleDeg: 0 },
-        { id: 'M3', switchId: 'SW2', x: 84, y: 82, angleDeg: 90 }
-      ],
-      inkZones: [
-        { id: 'INK1', x: 67, y: 48, radiusPct: 6.6, speed: 2.1, phase: 0.5 },
-        { id: 'INK2', x: 68, y: 82, radiusPct: 6.6, speed: 2.2, phase: 3.1 }
-      ]
-    },
-    5: {
-      ionsRequired: 3,
-      tubeRadiusPct: 12,
-      emitter: { x: 14, y: 52, dirX: 1, dirY: 0 },
-      collector: { x: 42, y: 78 },
-      tubeWaypoints: [{ x: 14, y: 52 }, { x: 40, y: 52 }, { x: 40, y: 22 }, { x: 74, y: 22 }, { x: 74, y: 78 }, { x: 42, y: 78 }],
-      quadrupoles: [
-        { id: 'Q1', label: 'SEAL I', x: 26, y: 52, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.2 },
-        { id: 'Q2', label: 'SEAL II', x: 57, y: 22, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.2 },
-        { id: 'Q3', label: 'SEAL III', x: 74, y: 50, axisDeg: 90, polarity: -1, targetPolarity: 1, strength: 1.2 }
-      ],
-      switches: [
-        { id: 'SW1', label: 'SWITCH A', x: 24, y: 28, mirrorIds: ['M1', 'M2'] },
-        { id: 'SW2', label: 'SWITCH B', x: 88, y: 50, mirrorIds: ['M3', 'M4'] }
-      ],
-      mirrors: [
-        { id: 'M1', switchId: 'SW1', x: 40, y: 52, angleDeg: 90 },
-        { id: 'M2', switchId: 'SW1', x: 40, y: 22, angleDeg: 90 },
-        { id: 'M3', switchId: 'SW2', x: 74, y: 22, angleDeg: 0 },
-        { id: 'M4', switchId: 'SW2', x: 74, y: 78, angleDeg: 90 }
-      ],
-      inkZones: [
-        { id: 'INK1', x: 40, y: 37, radiusPct: 6.2, speed: 2.3, phase: 0 },
-        { id: 'INK2', x: 74, y: 38, radiusPct: 6.2, speed: 2.4, phase: 2.1 },
-        { id: 'INK3', x: 58, y: 78, radiusPct: 6.2, speed: 2.3, phase: 4.2 }
+        { id: 'INK1', x: 62, y: 24, radiusPct: 6.4, speed: 2.0, phase: 0.2 },
+        { id: 'INK2', x: 38, y: 56, radiusPct: 6.4, speed: 2.1, phase: 2.5 }
       ]
     },
     6: {
       ionsRequired: 3,
-      tubeRadiusPct: 11.8,
+      tubeRadiusPct: 12,
       emitter: { x: 14, y: 24, dirX: 1, dirY: 0 },
       collector: { x: 88, y: 26 },
       tubeWaypoints: [{ x: 14, y: 24 }, { x: 38, y: 24 }, { x: 38, y: 76 }, { x: 68, y: 76 }, { x: 68, y: 26 }, { x: 88, y: 26 }],
@@ -208,9 +185,9 @@
         { id: 'M4', switchId: 'SW2', x: 68, y: 26, angleDeg: 90 }
       ],
       inkZones: [
-        { id: 'INK1', x: 38, y: 37, radiusPct: 6.2, speed: 2.5, phase: 0.4 },
-        { id: 'INK2', x: 53, y: 76, radiusPct: 6.4, speed: 2.6, phase: 2.4 },
-        { id: 'INK3', x: 68, y: 38, radiusPct: 6.2, speed: 2.5, phase: 4.5 }
+        { id: 'INK1', x: 38, y: 37, radiusPct: 6.2, speed: 2.3, phase: 0.4 },
+        { id: 'INK2', x: 53, y: 76, radiusPct: 6.4, speed: 2.4, phase: 2.4 },
+        { id: 'INK3', x: 68, y: 38, radiusPct: 6.2, speed: 2.3, phase: 4.5 }
       ]
     },
     7: {
@@ -234,37 +211,37 @@
         { id: 'M3', switchId: 'SW2', x: 50, y: 48, angleDeg: 90 }
       ],
       inkZones: [
-        { id: 'INK1', x: 48, y: 78, radiusPct: 6.2, speed: 2.6, phase: 0.7 },
-        { id: 'INK2', x: 67, y: 48, radiusPct: 6.2, speed: 2.7, phase: 3.1 }
+        { id: 'INK1', x: 48, y: 78, radiusPct: 6.2, speed: 2.5, phase: 0.7 },
+        { id: 'INK2', x: 67, y: 48, radiusPct: 6.2, speed: 2.6, phase: 3.1 }
       ]
     }
   };
   const crystalLayouts = {
     1: [
-      { x: 26, y: 31, color: 'cyan', shape: 'shard', points: 100 },
-      { x: 48, y: 28, color: 'pink', shape: 'diamond', points: 150 },
-      { x: 64, y: 66, color: 'green', shape: 'hex', points: 100 }
+      { x: 28, y: 50, color: 'cyan', shape: 'shard', points: 100 },
+      { x: 64, y: 50, color: 'pink', shape: 'diamond', points: 150 },
+      { x: 76, y: 50, color: 'green', shape: 'hex', points: 100 }
     ],
     2: [
-      { x: 38, y: 74, color: 'gold', shape: 'diamond', points: 100 },
-      { x: 48, y: 38, color: 'purple', shape: 'shard', points: 150 },
-      { x: 76, y: 24, color: 'cyan', shape: 'hex', points: 100 }
+      { x: 26, y: 50, color: 'gold', shape: 'diamond', points: 100 },
+      { x: 50, y: 38, color: 'purple', shape: 'shard', points: 150 },
+      { x: 74, y: 50, color: 'cyan', shape: 'hex', points: 100 }
     ],
     3: [
-      { x: 34, y: 24, color: 'green', shape: 'hex', points: 100 },
-      { x: 80, y: 40, color: 'pink', shape: 'shard', points: 150 },
-      { x: 46, y: 56, color: 'gold', shape: 'diamond', points: 200 }
+      { x: 28, y: 28, color: 'green', shape: 'hex', points: 100 },
+      { x: 48, y: 28, color: 'pink', shape: 'shard', points: 150 },
+      { x: 64, y: 58, color: 'gold', shape: 'diamond', points: 200 }
     ],
     4: [
-      { x: 50, y: 39, color: 'cyan', shape: 'diamond', points: 100 },
-      { x: 84, y: 65, color: 'purple', shape: 'hex', points: 150 },
-      { x: 38, y: 82, color: 'pink', shape: 'shard', points: 200 }
+      { x: 34, y: 74, color: 'cyan', shape: 'diamond', points: 100 },
+      { x: 48, y: 36, color: 'purple', shape: 'hex', points: 150 },
+      { x: 74, y: 24, color: 'pink', shape: 'shard', points: 200 }
     ],
     5: [
-      { x: 32, y: 52, color: 'gold', shape: 'hex', points: 100 },
-      { x: 50, y: 22, color: 'green', shape: 'diamond', points: 150 },
-      { x: 74, y: 60, color: 'cyan', shape: 'shard', points: 150 },
-      { x: 52, y: 78, color: 'pink', shape: 'hex', points: 200 }
+      { x: 32, y: 24, color: 'gold', shape: 'hex', points: 100 },
+      { x: 80, y: 40, color: 'green', shape: 'diamond', points: 150 },
+      { x: 48, y: 56, color: 'cyan', shape: 'shard', points: 150 },
+      { x: 26, y: 72, color: 'pink', shape: 'hex', points: 200 }
     ],
     6: [
       { x: 26, y: 24, color: 'pink', shape: 'shard', points: 100 },
@@ -280,13 +257,13 @@
     ]
   };
   const levelAtmospheres = {
-    1: { subtitle: 'Flip the parchment seal to Q+ and rotate Mirror A by 45° to focus drifting ions.', challenge: 0.14 },
-    2: { subtitle: 'Alternate twin quadrupole seals and time the fading marginalia ink blot.', challenge: 0.28 },
-    3: { subtitle: 'Steer drifting ions through the S-bend using Switch A & B 45° mirror panels.', challenge: 0.42 },
-    4: { subtitle: 'Channel vertical ion drift around the lower loop while dodging ink surges.', challenge: 0.56 },
-    5: { subtitle: 'Focus ions across a 3-seal spiral manifold and staggered fading ink zones.', challenge: 0.70 },
-    6: { subtitle: 'Master dual coupled mirror switches through the double-U quadrupole tube.', challenge: 0.86 },
-    7: { subtitle: 'Focus Resonance Ions up the final manifold to shatter the Hyperion Core!', challenge: 1 }
+    1: { subtitle: 'Learn Four-Pole Focusing: flip SEAL I to Q+ to focus drifting ions straight to DEST.', challenge: 0.14 },
+    2: { subtitle: 'Alternating Fields: toggle both Parchment Seals to steer ions over the curved manifold.', challenge: 0.28 },
+    3: { subtitle: 'Rotating Mirrors: align Switch A (45°) to reflect focused ions down the 90° bend.', challenge: 0.42 },
+    4: { subtitle: 'Z-Bend & Fading Ink: couple Switch A mirrors and cross the ink blot when it fades!', challenge: 0.56 },
+    5: { subtitle: 'S-Maze Combination: coordinate Switch A, Switch B, and twin fading ink timings.', challenge: 0.70 },
+    6: { subtitle: 'Quantum Serpentine: thread 3 quadrupole seals, 4 rotating mirrors, and 3 ink hazards.', challenge: 0.86 },
+    7: { subtitle: 'Final Dimension: channel 3 focused Resonance Ions into the Hyperion Core Boss!', challenge: 1 }
   };
   let tutorialStep = 0;
   const defaultSettings = {
@@ -1202,6 +1179,7 @@
   function syncPhysicsControlBadges() {
     const poleBtn = document.querySelector('#physics-pole-btn');
     const poleState = document.querySelector('#physics-pole-state');
+    const mirrorBtn = document.querySelector('#physics-mirror-btn');
     const mirrorState = document.querySelector('#physics-mirror-state');
     const ionState = document.querySelector('#physics-ion-state');
     const firstSeal = chamberState.quadrupoles[0];
@@ -1212,9 +1190,10 @@
         ? chamberState.quadrupoles.map((q) => (q.polarity > 0 ? '+' : '-')).join('/')
         : (allPositive ? 'Q+' : 'Q-');
     }
+    if (mirrorBtn) mirrorBtn.disabled = chamberState.mirrors.length === 0;
     if (mirrorState) {
       const firstMirror = chamberState.mirrors[0];
-      mirrorState.textContent = firstMirror ? `${((firstMirror.angleDeg % 180) + 180) % 180}°` : '0°';
+      mirrorState.textContent = firstMirror ? `${((firstMirror.angleDeg % 180) + 180) % 180}°` : '—';
     }
     if (ionState) {
       ionState.textContent = `${chamberState.ionsFocused} / ${chamberState.ionsRequired}`;
@@ -3305,41 +3284,15 @@
     return Math.max(260, Math.min(480, refSpan * 0.42));
   }
 
-  function updatePlayerMovement(time) {
-    const { arena, platform, player } = getMovementElements();
-    if (!arena || arena.hidden || !player || document.hidden || gameOver || isPaused) {
-      stopPlayerMovement();
-      return;
-    }
-
-    if (platform && platform.clientWidth > 0 && (platform.clientWidth !== arenaMetrics.width || platform.clientHeight !== arenaMetrics.height)) {
-      refreshArenaMetrics();
-      clampPlayerPosition();
-    }
-
-    const realDt = movementLastTime ? Math.min((time - movementLastTime) / 1000, 0.04) : 0;
-    movementLastTime = time;
-    const slowMotion = animationsEnabled && time < slowMotionUntil;
-    const motionScale = slowMotion ? 0.34 : 1;
-    const dt = realDt * motionScale;
-    worldMotionClock += realDt * 1000 * motionScale;
-    const width = arenaMetrics.width || platform?.clientWidth || 420;
-    const height = arenaMetrics.height || platform?.clientHeight || 310;
+  /**
+   * Pure 2D physics simulation step decoupled from DOM/Canvas rendering.
+   * Integrates quadrupole forces, manual bias, mirror reflections, tube-wall containment,
+   * ink/collector contacts, and emits structured event records for the presentation layer.
+   */
+  function stepIonPhysics(dt, width, height, inputX, inputY, inputLength, isDashing, worldClock) {
+    const events = { mirrorBounces: [], collectorArrivals: [], hazards: [] };
     const minDim = Math.min(width, height);
-    const previousPlayerX = playerMotion.x;
-    const previousPlayerY = playerMotion.y;
     const baseSpeed = getBaseMoveSpeed();
-    updateMovingObstacles(dt);
-
-    let inputX = Number(movementKeys.has('ArrowRight') || movementKeys.has('KeyD')) - Number(movementKeys.has('ArrowLeft') || movementKeys.has('KeyA')) + touchInput.x;
-    let inputY = Number(movementKeys.has('ArrowDown') || movementKeys.has('KeyS')) - Number(movementKeys.has('ArrowUp') || movementKeys.has('KeyW')) + touchInput.y;
-    const inputLength = Math.hypot(inputX, inputY);
-    if (inputLength > 1) {
-      inputX /= inputLength;
-      inputY /= inputLength;
-    }
-
-    const isDashing = time < playerMotion.dashUntil || performance.now() < playerMotion.dashUntil;
     const subSteps = 3;
     const subDt = dt / subSteps;
     const mirrorHalf = minDim * 0.085;
@@ -3357,7 +3310,6 @@
       playerMotion.vx += ax * subDt;
       playerMotion.vy += ay * subDt;
 
-      // Subtle space damping to stabilize long drift paths
       const damp = Math.exp((inputLength > 0.06 ? -1.4 : -0.18) * subDt);
       playerMotion.vx *= damp;
       playerMotion.vy *= damp;
@@ -3372,9 +3324,8 @@
       playerMotion.x += playerMotion.vx * subDt;
       playerMotion.y += playerMotion.vy * subDt;
 
-      // Smooth Mirror Panel 45-degree specular reflection
       for (const m of chamberState.mirrors) {
-        if (worldMotionClock < m.cooldownUntil) continue;
+        if (worldClock < m.cooldownUntil) continue;
         const mx = (m.x / 100) * width;
         const my = (m.y / 100) * height;
         const rad = (m.angleDeg * Math.PI) / 180;
@@ -3403,9 +3354,8 @@
           const pushSign = dot >= 0 ? -1 : 1;
           playerMotion.x += nx * pushSign * 6;
           playerMotion.y += ny * pushSign * 6;
-          m.cooldownUntil = worldMotionClock + 120;
-          playMirrorBounceSound();
-          spawnRainbowBurst(hit.cx, hit.cy, 0);
+          m.cooldownUntil = worldClock + 120;
+          events.mirrorBounces.push({ x: hit.cx, y: hit.cy });
         }
       }
     }
@@ -3416,38 +3366,10 @@
       playerMotion.facingY = playerMotion.vy / vLen;
     }
 
-    clampPlayerPosition();
-    chamberState.ionTrail.push({ x: playerMotion.x, y: playerMotion.y });
-    if (chamberState.ionTrail.length > 26) chamberState.ionTrail.shift();
-
-    // Check Collector Seal arrival (focuses ion -> fills Signal / damages Boss!)
-    const colX = (chamberState.collector.x / 100) * width;
-    const colY = (chamberState.collector.y / 100) * height;
-    if (!levelCompletionPlayed && Math.hypot(playerMotion.x - colX, playerMotion.y - colY) <= Math.max(20, minDim * 0.075)) {
-      chamberState.ionsFocused += 1;
-      awardScore(250);
-      playIonFocusSound();
-      spawnRainbowBurst(colX, colY, 250);
-      syncPhysicsControlBadges();
-      if (gameState.level === TOTAL_LEVELS && bossState.active && !bossState.defeated) {
-        const bossCenter = getBossCenterPx();
-        spawnBossStrikeBeam(colX, colY, bossCenter.x, bossCenter.y);
-        damageBoss(BOSS_CRYSTAL_DAMAGE * 2);
-      } else {
-        const targetProgress = Math.min(100, Math.round((chamberState.ionsFocused / Math.max(1, chamberState.ionsRequired)) * 100));
-        setProgress(targetProgress);
-      }
-      if (!levelCompletionPlayed && !gameOver) {
-        emitNewIon(false);
-      }
-    }
-
-    // Check Fading Marginalia Ink & Hard Winding Tube Wall Containment
     const tubeHalf = (chamberState.tubeRadiusPct / 100) * minDim;
     if (chamberState.tubeWaypoints.length >= 2) {
       const tubeDist = minDistanceToTube(playerMotion.x, playerMotion.y, width, height);
       if (tubeDist.dist > tubeHalf) {
-        // Hard inner-wall containment + smooth specular rebound so ions never pass through tube walls
         const nx = (tubeDist.cx - playerMotion.x) / (tubeDist.dist || 1);
         const ny = (tubeDist.cy - playerMotion.y) / (tubeDist.dist || 1);
         playerMotion.x = tubeDist.cx - nx * tubeHalf;
@@ -3457,15 +3379,13 @@
           playerMotion.vx = (playerMotion.vx - 2 * vn * nx) * 0.78;
           playerMotion.vy = (playerMotion.vy - 2 * vn * ny) * 0.78;
         }
-        if (!isDashing && !lifeLossLocked && !levelCompletionPlayed && inputLength <= 0.06 && Math.abs(vn) > 30) {
-          if (loseLife('collision', { id: 'tube-wall', type: 'barrier' })) {
-            showArenaFeedbackToast(`TUBE WALL! -1 ♥ (${gameState.lives} ${gameState.lives === 1 ? 'LIFE' : 'LIVES'} LEFT)`);
-          }
+        if (!isDashing && inputLength <= 0.06 && Math.abs(vn) > 30) {
+          events.hazards.push({ id: 'tube-wall', type: 'barrier', label: 'TUBE WALL' });
         }
       }
     }
 
-    if (!isDashing && !lifeLossLocked && !levelCompletionPlayed) {
+    if (!isDashing) {
       for (const ink of chamberState.inkZones) {
         if (ink.currentAlpha < 0.48) continue;
         const ix = (ink.x / 100) * width;
@@ -3477,11 +3397,89 @@
           const rLen = Math.hypot(rx, ry) || 1;
           playerMotion.vx = (rx / rLen) * 150;
           playerMotion.vy = (ry / rLen) * 150;
-          if (loseLife('collision', { id: ink.id, type: 'orb' })) {
-            showArenaFeedbackToast(`MARGINALIA INK! -1 ♥ (${gameState.lives} ${gameState.lives === 1 ? 'LIFE' : 'LIVES'} LEFT)`);
-          }
+          events.hazards.push({ id: ink.id, type: 'orb', label: 'MARGINALIA INK' });
           break;
         }
+      }
+    }
+
+    const colX = (chamberState.collector.x / 100) * width;
+    const colY = (chamberState.collector.y / 100) * height;
+    if (Math.hypot(playerMotion.x - colX, playerMotion.y - colY) <= Math.max(20, minDim * 0.075)) {
+      events.collectorArrivals.push({ x: colX, y: colY });
+    }
+
+    return events;
+  }
+
+  function updatePlayerMovement(time) {
+    const { arena, platform, player } = getMovementElements();
+    if (!arena || arena.hidden || !player || document.hidden || gameOver || isPaused) {
+      stopPlayerMovement();
+      return;
+    }
+
+    if (platform && platform.clientWidth > 0 && (platform.clientWidth !== arenaMetrics.width || platform.clientHeight !== arenaMetrics.height)) {
+      refreshArenaMetrics();
+      clampPlayerPosition();
+    }
+
+    const realDt = movementLastTime ? Math.min((time - movementLastTime) / 1000, 0.04) : 0;
+    movementLastTime = time;
+    const slowMotion = animationsEnabled && time < slowMotionUntil;
+    const motionScale = slowMotion ? 0.34 : 1;
+    const dt = realDt * motionScale;
+    worldMotionClock += realDt * 1000 * motionScale;
+    const width = arenaMetrics.width || platform?.clientWidth || 420;
+    const height = arenaMetrics.height || platform?.clientHeight || 310;
+    const previousPlayerX = playerMotion.x;
+    const previousPlayerY = playerMotion.y;
+    updateMovingObstacles(dt);
+
+    let inputX = Number(movementKeys.has('ArrowRight') || movementKeys.has('KeyD')) - Number(movementKeys.has('ArrowLeft') || movementKeys.has('KeyA')) + touchInput.x;
+    let inputY = Number(movementKeys.has('ArrowDown') || movementKeys.has('KeyS')) - Number(movementKeys.has('ArrowUp') || movementKeys.has('KeyW')) + touchInput.y;
+    const inputLength = Math.hypot(inputX, inputY);
+    if (inputLength > 1) {
+      inputX /= inputLength;
+      inputY /= inputLength;
+    }
+
+    const isDashing = time < playerMotion.dashUntil || performance.now() < playerMotion.dashUntil;
+    const physEvents = stepIonPhysics(dt, width, height, inputX, inputY, inputLength, isDashing, worldMotionClock);
+
+    clampPlayerPosition();
+    chamberState.ionTrail.push({ x: playerMotion.x, y: playerMotion.y });
+    if (chamberState.ionTrail.length > 26) chamberState.ionTrail.shift();
+
+    for (const bounce of physEvents.mirrorBounces) {
+      playMirrorBounceSound();
+      spawnRainbowBurst(bounce.x, bounce.y, 0);
+    }
+
+    if (!levelCompletionPlayed && physEvents.collectorArrivals.length > 0) {
+      const arrival = physEvents.collectorArrivals[0];
+      chamberState.ionsFocused += 1;
+      awardScore(250);
+      playIonFocusSound();
+      spawnRainbowBurst(arrival.x, arrival.y, 250);
+      syncPhysicsControlBadges();
+      if (gameState.level === TOTAL_LEVELS && bossState.active && !bossState.defeated) {
+        const bossCenter = getBossCenterPx();
+        spawnBossStrikeBeam(arrival.x, arrival.y, bossCenter.x, bossCenter.y);
+        damageBoss(BOSS_CRYSTAL_DAMAGE * 2);
+      } else {
+        const targetProgress = Math.min(100, Math.round((chamberState.ionsFocused / Math.max(1, chamberState.ionsRequired)) * 100));
+        setProgress(targetProgress);
+      }
+      if (!levelCompletionPlayed && !gameOver) {
+        emitNewIon(false);
+      }
+    }
+
+    if (!lifeLossLocked && !levelCompletionPlayed && physEvents.hazards.length > 0) {
+      const hitHazard = physEvents.hazards[0];
+      if (loseLife('collision', { id: hitHazard.id, type: hitHazard.type })) {
+        showArenaFeedbackToast(`${hitHazard.label}! -1 ♥ (${gameState.lives} ${gameState.lives === 1 ? 'LIFE' : 'LIVES'} LEFT)`);
       }
     }
 

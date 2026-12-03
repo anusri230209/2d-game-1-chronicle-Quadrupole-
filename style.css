@@ -591,10 +591,14 @@ button, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-colo
   cursor: pointer;
   transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease, background .18s ease;
 }
-.physics-ctrl-btn:hover {
+.physics-ctrl-btn:hover:not(:disabled) {
   transform: translateY(-1px);
   border-color: #ffd883;
   box-shadow: 0 0 16px rgba(255, 212, 128, .24);
+}
+.physics-ctrl-btn:disabled {
+  opacity: .42;
+  cursor: not-allowed;
 }
 .physics-ctrl-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .physics-ctrl-icon { color: #ffd475; font-size: 13px; }
