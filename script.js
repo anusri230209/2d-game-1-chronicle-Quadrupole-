@@ -575,24 +575,31 @@
     oscillator.stop(now + 0.1);
   }
 
-  function playCrystalSound() {
+  function playCrystalSound(comboStep = 1) {
     if (!settings.soundEffects || settings.volume <= 0 || settings.effectsVolume <= 0) return;
     const audio = getAudioContext();
     if (!audio) return;
     const now = audio.currentTime;
     const master = audio.createGain();
-    master.gain.setValueAtTime(getEffectsGain(0.34), now);
+    master.gain.setValueAtTime(getEffectsGain(0.36), now);
     master.connect(audio.destination);
+    const pitchScale = 1 + Math.min(4, Math.max(0, Number(comboStep) - 1)) * 0.085;
+    const notes = [
+      [523.25 * pitchScale, 0, 0.16, 'triangle', 0.18],
+      [783.99 * pitchScale, 0.035, 0.2, 'sine', 0.2],
+      [1046.5 * pitchScale, 0.075, 0.24, 'sine', 0.22],
+      [1567.98 * pitchScale, 0.115, 0.3, 'sine', 0.14]
+    ];
 
-    for (const [frequency, offset, duration] of [[660, 0, 0.2], [990, 0.055, 0.24], [1320, 0.11, 0.3]]) {
+    for (const [frequency, offset, duration, waveType, peakGain] of notes) {
       const oscillator = audio.createOscillator();
       const envelope = audio.createGain();
       const start = now + offset;
-      oscillator.type = 'sine';
+      oscillator.type = waveType;
       oscillator.frequency.setValueAtTime(frequency, start);
-      oscillator.frequency.exponentialRampToValueAtTime(frequency * 1.18, start + duration);
+      oscillator.frequency.exponentialRampToValueAtTime(frequency * 1.12, start + duration);
       envelope.gain.setValueAtTime(0.0001, start);
-      envelope.gain.exponentialRampToValueAtTime(0.2, start + 0.012);
+      envelope.gain.exponentialRampToValueAtTime(peakGain, start + 0.01);
       envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
       oscillator.connect(envelope);
       envelope.connect(master);
@@ -603,7 +610,7 @@
       oscillator.start(start);
       oscillator.stop(start + duration + 0.015);
     }
-    window.setTimeout(() => master.disconnect(), 480);
+    window.setTimeout(() => master.disconnect(), 540);
   }
 
   function playImpactSound(obstacleType = 'barrier') {
@@ -692,36 +699,43 @@
     }
   }
 
-  function spawnRainbowBurst() {
+  function spawnRainbowBurst(originX = playerMotion.x, originY = playerMotion.y, pointsAwarded = 0) {
     if (!animationsEnabled) return;
     const layer = document.querySelector('#impact-effects');
     if (!layer) return;
     const burst = document.createElement('span');
     burst.className = 'impact-burst impact-burst--crystal';
-    burst.style.left = `${playerMotion.x}px`;
-    burst.style.top = `${playerMotion.y}px`;
+    burst.style.left = `${originX}px`;
+    burst.style.top = `${originY}px`;
     const wave = document.createElement('i');
     wave.className = 'impact-shockwave impact-shockwave--one';
     const innerWave = document.createElement('i');
     innerWave.className = 'impact-shockwave impact-shockwave--two';
     burst.append(wave, innerWave);
 
+    if (pointsAwarded > 0) {
+      const floatScore = document.createElement('span');
+      floatScore.className = 'crystal-score-float';
+      floatScore.textContent = `+${Math.floor(pointsAwarded)}`;
+      burst.append(floatScore);
+    }
+
     const fragments = document.createDocumentFragment();
-    for (let index = 0; index < 14; index += 1) {
+    for (let index = 0; index < 16; index += 1) {
       const fragment = document.createElement('i');
-      const angle = (Math.PI * 2 * index / 14) + (Math.random() - 0.5) * 0.28;
-      const distance = 25 + Math.random() * 35;
+      const angle = (Math.PI * 2 * index / 16) + (Math.random() - 0.5) * 0.25;
+      const distance = 28 + Math.random() * 40;
       fragment.className = 'impact-fragment impact-fragment--magic';
       fragment.style.setProperty('--fragment-x', `${Math.cos(angle) * distance}px`);
       fragment.style.setProperty('--fragment-y', `${Math.sin(angle) * distance}px`);
-      fragment.style.setProperty('--fragment-hue', `${index * 27}deg`);
-      fragment.style.setProperty('--fragment-delay', `${Math.random() * 60}ms`);
+      fragment.style.setProperty('--fragment-hue', `${index * 23}deg`);
+      fragment.style.setProperty('--fragment-delay', `${Math.random() * 55}ms`);
       fragments.append(fragment);
     }
     burst.append(fragments);
-    while (layer.children.length >= 4) layer.firstElementChild.remove();
+    while (layer.children.length >= 6) layer.firstElementChild.remove();
     layer.append(burst);
-    window.setTimeout(() => burst.remove(), 850);
+    window.setTimeout(() => burst.remove(), 900);
   }
 
   function triggerCinematicMoment(kind = 'impact') {
@@ -1638,11 +1652,13 @@
     crystal.classList.add('is-collected');
     crystal.setAttribute('aria-hidden', 'true');
     const crystalPoints = Number(crystal.dataset.points) || 100;
+    const crystalX = crystal._xPx ?? ((Number(crystal.dataset.xPercent) / 100) * (arenaMetrics.width || 420));
+    const crystalY = crystal._yPx ?? ((Number(crystal.dataset.yPercent) / 100) * (arenaMetrics.height || 310));
     gameState.crystalsCollected = Math.min(gameState.totalCrystals, gameState.crystalsCollected + 1);
     gameState.crystalPointsEarned += crystalPoints;
     awardScore(crystalPoints);
-    playCrystalSound();
-    spawnRainbowBurst();
+    playCrystalSound(gameState.crystalsCollected);
+    spawnRainbowBurst(crystalX, crystalY, crystalPoints);
     triggerCinematicMoment('collect');
     if (settings.vibration && vibrationSupported) {
       try { navigator.vibrate(18); } catch { /* Unsupported implementations should not block play. */ }
