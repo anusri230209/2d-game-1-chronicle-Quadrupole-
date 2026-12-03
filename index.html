@@ -149,10 +149,23 @@
           <div class="arena-sky" aria-hidden="true"><span class="arena-star arena-star--one"></span><span class="arena-star arena-star--two"></span><span class="arena-star arena-star--three"></span><span class="arena-star arena-star--four"></span><span class="arena-star arena-star--five"></span><span class="arena-particle arena-particle--one"></span><span class="arena-particle arena-particle--two"></span><span class="arena-particle arena-particle--three"></span><span class="arena-particle arena-particle--four"></span><span class="arena-particle arena-particle--five"></span><span class="arena-particle arena-particle--six"></span><span class="arena-orbit arena-orbit--one"></span><span class="arena-orbit arena-orbit--two"></span></div>
           <div class="arena-energy-field" aria-hidden="true"><span class="arena-energy-wave arena-energy-wave--one"></span><span class="arena-energy-wave arena-energy-wave--two"></span><span class="arena-energy-wave arena-energy-wave--three"></span><span class="arena-lightning arena-lightning--one"></span><span class="arena-lightning arena-lightning--two"></span></div>
           <div class="game-hud" aria-label="Game status">
+            <div class="hud-nav">
+              <button class="hud-nav-btn" type="button" data-action="arena-setup" aria-label="Open level select"><span aria-hidden="true">←</span> LEVELS</button>
+              <button class="hud-nav-btn" type="button" data-action="arena-menu" aria-label="Return to main menu">MENU</button>
+            </div>
             <section class="hud-module hud-level" aria-label="Current level">
               <span class="hud-label">LEVEL</span>
-              <strong class="hud-level-number" id="hud-level-number">01</strong>
-              <span class="hud-level-name" id="hud-level-name">NEON AWAKENING</span>
+              <div class="hud-level-row">
+                <strong class="hud-level-number" id="hud-level-number">01</strong>
+                <span class="hud-level-name" id="hud-level-name">NEON AWAKENING</span>
+              </div>
+            </section>
+            <section class="hud-module hud-crystals" aria-label="Crystal objective">
+              <span class="hud-label">CRYSTALS</span>
+              <div class="hud-crystal-row">
+                <strong class="arena-crystal-count" id="arena-crystal-count">0 / 3</strong>
+                <div class="arena-crystal-pips" id="arena-crystal-pips" aria-hidden="true"></div>
+              </div>
             </section>
             <section class="hud-module hud-score" aria-label="Score">
               <span class="hud-label">SCORE</span>
@@ -164,7 +177,6 @@
               <div class="hud-hearts" id="hud-hearts" aria-label="3 lives"><span class="is-alive">♥</span><span class="is-alive">♥</span><span class="is-alive">♥</span></div>
             </section>
             <section class="hud-module hud-hints" aria-label="Available hints">
-              <span class="hud-label">AVAILABLE</span>
               <button class="hud-hint-button" id="hud-hint-button" type="button" data-action="request-hint" aria-label="Use a hint. 2 remaining">
                 <span class="hud-hint-icon" aria-hidden="true">✦</span><span>HINT</span><strong class="hud-hints-value" id="hud-hints-value">02</strong>
               </button>
@@ -180,14 +192,10 @@
             <span class="hint-reveal__content"><span class="hint-reveal__label">FIELD CLUE</span><span class="hint-reveal__text" id="hint-reveal-text"></span></span>
             <button class="hint-reveal__close" type="button" data-action="dismiss-hint" aria-label="Dismiss hint">×</button>
           </div>
-          <div class="arena-topline">
-            <button class="arena-exit" type="button" data-action="arena-setup"><span aria-hidden="true">←</span> LEVEL SELECT</button>
-            <span class="arena-status"><i></i> FIELD STABLE</span>
-          </div>
           <header class="arena-heading-block">
-            <p class="eyebrow"><span class="eyebrow__line"></span>WELCOME TO THE FIELD</p>
             <h2 class="arena-title" id="arena-heading">NEON <span>AWAKENING</span></h2>
-            <p class="arena-subtitle" id="arena-subtitle">A bright, welcoming field to begin your journey.</p>
+            <p class="arena-subtitle" id="arena-subtitle">Collect all glowing crystals while avoiding obstacles.</p>
+            <span class="arena-status"><i></i> FIELD STABLE</span>
           </header>
           <div class="boss-hud" id="boss-hud" aria-label="Final Boss health" hidden>
             <div class="boss-hud__header">
@@ -202,15 +210,7 @@
             </div>
           </div>
           <div class="arena-dashboard">
-            <aside class="arena-side-panel arena-side-panel--left" aria-label="Level details">
-              <span class="arena-side-label">SIGNAL PATH</span>
-              <strong class="arena-level-index" id="arena-level-index">01</strong>
-              <span class="arena-side-caption" id="arena-level-caption">NEON AWAKENING</span>
-              <span class="arena-side-rule"></span>
-              <span class="arena-side-label">FIELD STATUS</span>
-              <span class="arena-online"><i></i> ONLINE</span>
-            </aside>
-            <div class="arena-platform" role="img" aria-label="A glowing energy traveler hovering above a futuristic arena platform">
+            <div class="arena-platform" role="img" aria-label="Playable neon arena field">
               <div class="platform-halo platform-halo--outer"></div>
               <div class="platform-halo platform-halo--middle"></div>
               <div class="platform-halo platform-halo--inner"></div>
@@ -245,15 +245,6 @@
               </div>
               <span class="platform-floor-glow"></span>
             </div>
-            <aside class="arena-side-panel arena-side-panel--right" aria-label="Energy readings">
-              <span class="arena-side-label">CRYSTAL OBJECTIVE</span>
-              <strong class="arena-crystal-count" id="arena-crystal-count">0 / 3</strong>
-              <div class="arena-crystal-pips" id="arena-crystal-pips" aria-hidden="true"></div>
-              <span class="arena-side-rule"></span>
-              <span class="arena-side-label">CORE ENERGY</span>
-              <div class="energy-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-              <span class="arena-side-caption">SIGNAL RESONATING</span>
-            </aside>
           </div>
           <div class="touch-controls" id="touch-controls" aria-label="Touch controls for movement and dash">
             <div class="touch-joystick" id="touch-joystick" role="application" aria-label="Movement joystick: drag to steer">
@@ -262,7 +253,7 @@
               <span class="touch-joystick__knob" id="touch-joystick-knob" aria-hidden="true"></span>
             </div>
             <div class="touch-controls__info" aria-hidden="true">
-              <span class="touch-controls__hint">DRAG TO MOVE</span>
+              <span class="touch-controls__hint">DRAG TO MOVE · TAP DASH</span>
             </div>
             <button class="touch-dash-btn" id="touch-dash-btn" type="button" aria-label="Dash">
               <span class="touch-dash-btn__icon" aria-hidden="true">⚡</span>
@@ -271,12 +262,14 @@
             </button>
           </div>
           <div class="arena-bottomline">
-            <p><span class="arena-pulse-dot"></span> THE ARENA IS YOURS</p>
+            <div class="arena-legend" aria-hidden="true">
+              <span class="legend-item legend-item--goal"><i>✦</i> COLLECT CRYSTALS</span>
+              <span class="legend-item legend-item--danger"><i>⚠</i> DODGE HAZARDS</span>
+            </div>
             <div class="arena-control-hint" aria-label="Controls: move with arrow keys or WASD, dash with Shift">
               <span>MOVE <b>↑ ↓ ← →</b> / <b>W A S D</b></span>
               <span class="arena-dash-status" id="arena-dash-status" role="status" aria-live="polite">SHIFT <b>DASH READY</b></span>
             </div>
-            <button class="arena-menu-button" type="button" data-action="arena-menu">MAIN MENU <span aria-hidden="true">↗</span></button>
           </div>
         </section>
 

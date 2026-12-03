@@ -85,63 +85,43 @@
   };
   const obstacleLayouts = {
     1: [
-      { type: 'block', x: 25, y: 43, color: 'violet' },
-      { type: 'orb', x: 75, y: 25, color: 'pink' },
-      { type: 'ring', x: 76, y: 70, color: 'gold' },
-      { type: 'barrier', x: 31, y: 76, color: 'blue', angle: -28 },
-      { type: 'platform', x: 19, y: 27, color: 'cyan' },
-      { type: 'laser', orientation: 'horizontal', x: 50, y: 59, color: 'red' }
+      { type: 'orb', x: 74, y: 34, color: 'pink' },
+      { type: 'block', x: 26, y: 62, color: 'violet' }
     ],
     2: [
-      { type: 'orb', x: 23, y: 58, color: 'cyan' },
-      { type: 'barrier', x: 73, y: 38, color: 'violet', angle: 34 },
-      { type: 'ring', x: 68, y: 77, color: 'pink' },
-      { type: 'block', x: 81, y: 61, color: 'gold' },
-      { type: 'platform', x: 80, y: 26, color: 'pink' },
-      { type: 'laser', orientation: 'vertical', x: 52, y: 80, color: 'cyan' }
+      { type: 'orb', x: 24, y: 58, color: 'cyan' },
+      { type: 'ring', x: 72, y: 70, color: 'pink' },
+      { type: 'barrier', x: 66, y: 34, color: 'violet', angle: 28 }
     ],
     3: [
-      { type: 'ring', x: 24, y: 35, color: 'pink' },
-      { type: 'block', x: 76, y: 28, color: 'cyan' },
-      { type: 'orb', x: 18, y: 78, color: 'gold' },
-      { type: 'barrier', x: 71, y: 67, color: 'violet', angle: -42 },
-      { type: 'barrier', x: 49, y: 58, color: 'cyan', angle: 90 },
-      { type: 'barrier', x: 77, y: 85, color: 'pink', angle: 0 },
-      { type: 'platform', x: 19, y: 53, color: 'blue' },
-      { type: 'laser', orientation: 'rotating', x: 86, y: 45, color: 'purple' }
+      { type: 'orb', x: 24, y: 36, color: 'gold' },
+      { type: 'barrier', x: 72, y: 34, color: 'cyan', angle: -30 },
+      { type: 'barrier', x: 28, y: 74, color: 'violet', angle: 24 },
+      { type: 'laser', orientation: 'horizontal', x: 50, y: 56, color: 'purple' }
     ],
     4: [
-      { type: 'barrier', x: 24, y: 51, color: 'cyan', angle: 22 },
-      { type: 'orb', x: 76, y: 43, color: 'gold' },
-      { type: 'block', x: 36, y: 77, color: 'pink' },
-      { type: 'ring', x: 74, y: 77, color: 'blue' },
-      { type: 'platform', x: 80, y: 25, color: 'pink' },
-      { type: 'platform', x: 42, y: 83, color: 'cyan' },
-      { type: 'laser', orientation: 'horizontal', x: 50, y: 58, color: 'pink' }
+      { type: 'platform', x: 76, y: 30, color: 'cyan' },
+      { type: 'orb', x: 30, y: 46, color: 'gold' },
+      { type: 'ring', x: 70, y: 74, color: 'blue' },
+      { type: 'barrier', x: 28, y: 78, color: 'pink', angle: 18 }
     ],
     5: [
-      { type: 'block', x: 23, y: 62, color: 'gold' },
-      { type: 'ring', x: 72, y: 27, color: 'violet' },
-      { type: 'barrier', x: 70, y: 69, color: 'pink', angle: 52 },
-      { type: 'orb', x: 33, y: 33, color: 'cyan' },
-      { type: 'platform', x: 19, y: 26, color: 'blue' },
-      { type: 'laser', orientation: 'rotating', x: 86, y: 45, color: 'cyan' },
-      { type: 'laser', orientation: 'horizontal', x: 50, y: 57, color: 'red' }
+      { type: 'block', x: 24, y: 66, color: 'gold' },
+      { type: 'orb', x: 74, y: 32, color: 'cyan' },
+      { type: 'barrier', x: 72, y: 70, color: 'pink', angle: 36 },
+      { type: 'laser', orientation: 'horizontal', x: 50, y: 52, color: 'red' },
+      { type: 'laser', orientation: 'vertical', x: 36, y: 52, color: 'cyan' }
     ],
     6: [
-      { type: 'orb', x: 25, y: 28, color: 'blue' },
-      { type: 'barrier', x: 76, y: 50, color: 'gold', angle: -18 },
-      { type: 'ring', x: 29, y: 74, color: 'cyan' },
-      { type: 'block', x: 73, y: 78, color: 'violet' },
-      { type: 'platform', x: 80, y: 27, color: 'pink' },
-      { type: 'laser', orientation: 'vertical', x: 51, y: 80, color: 'red' },
-      { type: 'orb', x: 52, y: 62, color: 'purple' }
+      { type: 'orb', x: 24, y: 32, color: 'blue' },
+      { type: 'orb', x: 74, y: 68, color: 'purple' },
+      { type: 'ring', x: 28, y: 74, color: 'cyan' },
+      { type: 'barrier', x: 74, y: 36, color: 'gold', angle: -24 },
+      { type: 'laser', orientation: 'rotating', x: 50, y: 52, color: 'pink' }
     ],
     7: [
-      { type: 'ring', x: 16, y: 42, color: 'gold' },
-      { type: 'ring', x: 84, y: 42, color: 'purple' },
-      { type: 'barrier', x: 22, y: 80, color: 'cyan', angle: 28 },
-      { type: 'barrier', x: 78, y: 80, color: 'pink', angle: -28 }
+      { type: 'ring', x: 14, y: 58, color: 'gold' },
+      { type: 'ring', x: 86, y: 58, color: 'purple' }
     ]
   };
   const crystalLayouts = {
@@ -185,13 +165,13 @@
     ]
   };
   const levelAtmospheres = {
-    1: { subtitle: 'A bright, welcoming field to begin your journey.', challenge: 0.18 },
-    2: { subtitle: 'A luminous cavern, alive with prismatic crystal light.', challenge: 0.3 },
-    3: { subtitle: 'Charged lanes twist through a humming electric maze.', challenge: 0.44 },
-    4: { subtitle: 'Floating platforms drift through a gravity-bent void.', challenge: 0.56 },
-    5: { subtitle: 'Laser grids flare across a storm of radiant energy.', challenge: 0.69 },
-    6: { subtitle: 'Quantum currents collide in a shifting, unstable field.', challenge: 0.83 },
-    7: { subtitle: 'The Hyperion Core guards the final dimension. Collect Resonance Crystals and dodge its waves!', challenge: 1 }
+    1: { subtitle: 'Collect 3 glowing crystals while steering clear of hazards.', challenge: 0.18 },
+    2: { subtitle: 'Navigate past spinning rings and barriers to gather 3 crystals.', challenge: 0.3 },
+    3: { subtitle: 'Watch for warning flashes before the laser beam fires!', challenge: 0.44 },
+    4: { subtitle: 'Use Shift (or Dash) to zip cleanly between drifting obstacles.', challenge: 0.56 },
+    5: { subtitle: 'Time your movement across dual lasers to collect 4 crystals.', challenge: 0.69 },
+    6: { subtitle: 'Outmaneuver the rotating quantum beam to unlock the finale.', challenge: 0.83 },
+    7: { subtitle: 'Collect Resonance Crystals to strike the Hyperion Core and dodge its waves!', challenge: 1 }
   };
   let tutorialStep = 0;
   const defaultSettings = {
@@ -1500,6 +1480,7 @@
 
     if (layer) {
       const { x: bossX, y: bossY, width, height } = getBossCenterPx();
+      const speedScale = Math.max(1, Math.min(1.85, Math.min(width, height) / 360));
       if (pattern === 'energy-wave') {
         const waveEl = document.createElement('span');
         waveEl.className = `boss-energy-wave${bossState.phase === 2 ? ' is-phase-two' : ''}`;
@@ -1514,15 +1495,15 @@
           y: bossY,
           radius: 24,
           maxRadius: Math.hypot(width, height) * 0.92,
-          speed: bossState.phase === 2 ? 155 : 128,
-          thickness: 11,
+          speed: (bossState.phase === 2 ? 155 : 128) * speedScale,
+          thickness: 12,
           hitPlayer: false
         });
       } else {
         const isSpiral = pattern === 'orb-spiral';
-        const speed = isSpiral
+        const speed = (isSpiral
           ? (bossState.phase === 2 ? 148 : 122)
-          : (bossState.phase === 2 ? 192 : 162);
+          : (bossState.phase === 2 ? 192 : 162)) * speedScale;
         bossState.pendingAngles.forEach((angle) => {
           const projEl = document.createElement('span');
           projEl.className = `boss-projectile${isSpiral ? ' is-orb-spiral' : ''}`;
@@ -1734,8 +1715,6 @@
     const arena = document.querySelector('#arena-screen');
     const heading = document.querySelector('#arena-heading');
     const subtitle = document.querySelector('#arena-subtitle');
-    const levelIndex = document.querySelector('#arena-level-index');
-    const levelCaption = document.querySelector('#arena-level-caption');
     if (arena) {
       arena.dataset.level = String(safeLevel);
       arena.classList.remove('is-level-transitioning', 'is-level-complete');
@@ -1757,8 +1736,7 @@
       heading.innerHTML = `${headingLead} <span>${words.at(-1)}</span>`;
     }
     if (subtitle) subtitle.textContent = levelAtmospheres[safeLevel].subtitle;
-    if (levelIndex) levelIndex.textContent = String(safeLevel).padStart(2, '0');
-    if (levelCaption) levelCaption.textContent = levelName;
+    document.querySelector('#arena-player')?.classList.remove('is-invulnerable');
     updateGameHud();
   }
 
@@ -1831,7 +1809,12 @@
     if (gameState.lives === 0) {
       finishGameOver();
     } else {
-      window.setTimeout(() => { lifeLossLocked = false; }, 850);
+      const playerEl = document.querySelector('#arena-player');
+      playerEl?.classList.add('is-invulnerable');
+      window.setTimeout(() => {
+        lifeLossLocked = false;
+        playerEl?.classList.remove('is-invulnerable');
+      }, 850);
     }
     return true;
   }
@@ -2589,6 +2572,11 @@
     }
   }
 
+  function getBaseMoveSpeed() {
+    const refSpan = Math.max(arenaMetrics.width || 420, arenaMetrics.height || 310);
+    return Math.max(260, Math.min(480, refSpan * 0.42));
+  }
+
   function updatePlayerMovement(time) {
     const { arena, player } = getMovementElements();
     if (!arena || arena.hidden || !player || document.hidden || gameOver) {
@@ -2604,6 +2592,7 @@
     worldMotionClock += realDt * 1000 * motionScale;
     const previousPlayerX = playerMotion.x;
     const previousPlayerY = playerMotion.y;
+    const baseSpeed = getBaseMoveSpeed();
     updateMovingObstacles(worldMotionClock);
     let inputX = Number(movementKeys.has('ArrowRight') || movementKeys.has('KeyD')) - Number(movementKeys.has('ArrowLeft') || movementKeys.has('KeyA')) + touchInput.x;
     let inputY = Number(movementKeys.has('ArrowDown') || movementKeys.has('KeyS')) - Number(movementKeys.has('ArrowUp') || movementKeys.has('KeyW')) + touchInput.y;
@@ -2616,7 +2605,7 @@
       const norm = Math.hypot(inputX, inputY) || 1;
       playerMotion.facingX = inputX / norm;
       playerMotion.facingY = inputY / norm;
-      const acceleration = 1050;
+      const acceleration = baseSpeed * 4.2;
       playerMotion.vx += inputX * acceleration * dt;
       playerMotion.vy += inputY * acceleration * dt;
     } else {
@@ -2626,7 +2615,7 @@
     }
 
     const isDashing = time < playerMotion.dashUntil || performance.now() < playerMotion.dashUntil;
-    const maxSpeed = isDashing ? 620 : 260;
+    const maxSpeed = isDashing ? baseSpeed * 2.25 : baseSpeed;
     const speed = Math.hypot(playerMotion.vx, playerMotion.vy);
     if (speed > maxSpeed) {
       playerMotion.vx = (playerMotion.vx / speed) * maxSpeed;
@@ -2657,7 +2646,7 @@
     const now = performance.now();
     if (!arena || arena.hidden || gameOver || levelCompletionPlayed || now < dashReadyAt) return;
     const directionLength = Math.hypot(playerMotion.facingX, playerMotion.facingY) || 1;
-    const dashPower = 430;
+    const dashPower = getBaseMoveSpeed() * 1.65;
     playerMotion.vx += (playerMotion.facingX / directionLength) * dashPower;
     playerMotion.vy += (playerMotion.facingY / directionLength) * dashPower;
     playerMotion.dashUntil = now + 190;
@@ -2671,6 +2660,7 @@
   function showScreen(name) {
     window.clearTimeout(victoryExitTimer);
     if (name !== 'grand-victory') stopVictoryFireworks();
+    shell?.classList.toggle('is-arena-mode', name === 'arena');
     screens.forEach((screen) => {
       screen.hidden = screen.dataset.screen !== name;
     });
