@@ -2578,10 +2578,15 @@
   }
 
   function updatePlayerMovement(time) {
-    const { arena, player } = getMovementElements();
+    const { arena, platform, player } = getMovementElements();
     if (!arena || arena.hidden || !player || document.hidden || gameOver) {
       stopPlayerMovement();
       return;
+    }
+
+    if (platform && platform.clientWidth > 0 && (platform.clientWidth !== arenaMetrics.width || platform.clientHeight !== arenaMetrics.height)) {
+      refreshArenaMetrics();
+      clampPlayerPosition();
     }
 
     const realDt = movementLastTime ? Math.min((time - movementLastTime) / 1000, 0.04) : 0;
@@ -2605,11 +2610,11 @@
       const norm = Math.hypot(inputX, inputY) || 1;
       playerMotion.facingX = inputX / norm;
       playerMotion.facingY = inputY / norm;
-      const acceleration = baseSpeed * 4.2;
+      const acceleration = baseSpeed * 6.0;
       playerMotion.vx += inputX * acceleration * dt;
       playerMotion.vy += inputY * acceleration * dt;
     } else {
-      const drag = Math.exp(-7.5 * dt);
+      const drag = Math.exp(-10.5 * dt);
       playerMotion.vx *= drag;
       playerMotion.vy *= drag;
     }
