@@ -741,13 +741,16 @@
     arena.classList.remove('is-cinematic-zoom', 'is-cinematic-impact', 'is-cinematic-collect', 'is-cinematic-complete', 'is-slow-motion');
     void arena.offsetWidth;
     const cinematicClass = kind === 'collect' ? 'is-cinematic-collect' : kind === 'complete' ? 'is-cinematic-complete' : 'is-cinematic-impact';
-    arena.classList.add('is-cinematic-zoom', 'is-slow-motion', cinematicClass);
+    arena.classList.add('is-cinematic-zoom', cinematicClass);
+    if (kind === 'complete') arena.classList.add('is-slow-motion');
     window.clearTimeout(cinematicTimer);
     cinematicTimer = window.setTimeout(() => {
       arena.classList.remove('is-cinematic-zoom', 'is-cinematic-impact', 'is-cinematic-collect', 'is-cinematic-complete', 'is-slow-motion');
-    }, kind === 'complete' ? 1050 : kind === 'collect' ? 620 : 760);
-    slowMotionUntil = Math.max(slowMotionUntil, performance.now() + (kind === 'complete' ? 520 : kind === 'collect' ? 260 : 340));
-    spawnCinematicLightning(kind === 'complete' ? 3 : kind === 'collect' ? 1 : 2);
+    }, kind === 'complete' ? 950 : kind === 'collect' ? 320 : 480);
+    if (kind === 'complete') {
+      slowMotionUntil = Math.max(slowMotionUntil, performance.now() + 480);
+      spawnCinematicLightning(2);
+    }
   }
 
   function playGameOverSound() {
@@ -3282,11 +3285,32 @@
     if (!context) return;
     context.clearRect(0, 0, width, height);
     const nowTime = performance.now() * 0.0012;
+    const inArena = Boolean(shell?.classList.contains('is-arena-mode'));
+    const alphaScale = inArena ? 0.58 : 1;
+
+    if (!inArena && particles.length <= 80) {
+      context.lineWidth = 0.6;
+      for (let i = 0; i < particles.length; i += 1) {
+        const a = particles[i];
+        for (let j = i + 1; j < Math.min(i + 8, particles.length); j += 1) {
+          const b = particles[j];
+          const dist = Math.hypot(a.x - b.x, a.y - b.y);
+          if (dist < 95) {
+            const lineAlpha = (1 - dist / 95) * 0.11;
+            context.beginPath();
+            context.strokeStyle = `rgba(${a.color}, ${lineAlpha.toFixed(3)})`;
+            context.moveTo(a.x, a.y);
+            context.lineTo(b.x, b.y);
+            context.stroke();
+          }
+        }
+      }
+    }
 
     for (let i = 0; i < particles.length; i += 1) {
       const particle = particles[i];
       const shimmer = 0.72 + Math.sin(nowTime + particle.phase) * 0.28;
-      const alpha = particle.opacity * shimmer;
+      const alpha = particle.opacity * shimmer * alphaScale;
 
       // Soft outer glow circle instead of expensive GPU shadowBlur
       context.beginPath();
