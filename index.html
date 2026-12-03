@@ -47,7 +47,16 @@
           <h2 class="screen-heading" id="menu-heading">ENTER THE <span>QUADARPOLE</span></h2>
           <p class="screen-subtitle">Choose your next move.</p>
           <nav class="menu-actions" aria-label="Main menu">
-            <button class="neon-button neon-button--play" type="button" data-action="open-setup"><span class="button-icon" aria-hidden="true">▶</span><span>PLAY</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+            <button class="neon-button neon-button--continue" id="menu-continue-btn" type="button" data-action="continue-game" disabled>
+              <span class="button-icon" aria-hidden="true">↻</span>
+              <span class="button-label-stack">
+                <span>CONTINUE</span>
+                <small class="button-meta" id="menu-continue-meta">NO SAVED SIGNAL</small>
+              </span>
+              <span class="button-arrow" aria-hidden="true">↗</span>
+            </button>
+            <button class="neon-button neon-button--play" type="button" data-action="new-game"><span class="button-icon" aria-hidden="true">▶</span><span>NEW GAME</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+            <button class="neon-button neon-button--select" type="button" data-action="open-setup"><span class="button-icon" aria-hidden="true">◈</span><span>LEVEL SELECT</span><span class="button-arrow" aria-hidden="true">↗</span></button>
             <button class="neon-button neon-button--guide" type="button" data-action="open-instructions"><span class="button-icon" aria-hidden="true">⌘</span><span>HOW TO PLAY</span><span class="button-arrow" aria-hidden="true">↗</span></button>
             <button class="neon-button neon-button--settings" type="button" data-action="open-settings"><span class="button-icon" aria-hidden="true">⚙</span><span>SETTINGS</span><span class="button-arrow" aria-hidden="true">↗</span></button>
           </nav>
@@ -58,19 +67,32 @@
           <button class="back-button" type="button" data-action="back-menu"><span aria-hidden="true">←</span> MAIN MENU</button>
           <p class="eyebrow"><span class="eyebrow__line"></span>PREPARE YOUR RUN</p>
           <h2 class="screen-heading" id="setup-heading">GAME <span>SETUP</span></h2>
-          <p class="screen-subtitle">Choose a signal path to configure your session.</p>
+          <p class="screen-subtitle">Complete each signal path to unlock the next dimension.</p>
+          <div class="progress-summary-bar" aria-label="Campaign progress summary">
+            <div class="progress-summary-item"><span>UNLOCKED</span><strong id="setup-unlocked-count">1 / 7</strong></div>
+            <div class="progress-summary-item"><span>STARS</span><strong id="setup-stars-count">0 / 21 ★</strong></div>
+            <div class="progress-summary-item"><span>BADGES</span><strong id="setup-badges-count">0 / 7</strong></div>
+            <div class="progress-summary-item"><span>BEST SCORE</span><strong id="setup-best-score">000000</strong></div>
+          </div>
           <div class="level-picker" role="group" aria-label="Select a signal path">
-            <button class="level-card is-selected" type="button" data-level="1" aria-pressed="true"><span class="level-card__index">01</span><span>NEON AWAKENING</span><span class="level-card__status">SELECTED</span></button>
-            <button class="level-card" type="button" data-level="2" aria-pressed="false"><span class="level-card__index">02</span><span>CRYSTAL CAVERN</span><span class="level-card__status">SIGNAL</span></button>
-            <button class="level-card" type="button" data-level="3" aria-pressed="false"><span class="level-card__index">03</span><span>ELECTRIC MAZE</span><span class="level-card__status">SIGNAL</span></button>
-            <button class="level-card" type="button" data-level="4" aria-pressed="false"><span class="level-card__index">04</span><span>GRAVITY SHIFT</span><span class="level-card__status">SIGNAL</span></button>
-            <button class="level-card" type="button" data-level="5" aria-pressed="false"><span class="level-card__index">05</span><span>LASER STORM</span><span class="level-card__status">SIGNAL</span></button>
-            <button class="level-card" type="button" data-level="6" aria-pressed="false"><span class="level-card__index">06</span><span>QUANTUM CHAOS</span><span class="level-card__status">SIGNAL</span></button>
-            <button class="level-card" type="button" data-level="7" aria-pressed="false"><span class="level-card__index">07</span><span>FINAL DIMENSION</span><span class="level-card__status">SIGNAL</span></button>
+            <button class="level-card is-selected" type="button" data-level="1" aria-pressed="true"><span class="level-card__top"><span class="level-card__index">01</span><span class="level-card__stars" aria-hidden="true">☆☆☆</span></span><span class="level-card__name">NEON AWAKENING</span><span class="level-card__meta"><span class="level-card__status">SELECTED</span><span class="level-card__best"></span></span></button>
+            <button class="level-card is-locked" type="button" data-level="2" aria-pressed="false" disabled><span class="level-card__top"><span class="level-card__index">02</span><span class="level-card__stars" aria-hidden="true">🔒</span></span><span class="level-card__name">CRYSTAL CAVERN</span><span class="level-card__meta"><span class="level-card__status">LOCKED</span><span class="level-card__best"></span></span></button>
+            <button class="level-card is-locked" type="button" data-level="3" aria-pressed="false" disabled><span class="level-card__top"><span class="level-card__index">03</span><span class="level-card__stars" aria-hidden="true">🔒</span></span><span class="level-card__name">ELECTRIC MAZE</span><span class="level-card__meta"><span class="level-card__status">LOCKED</span><span class="level-card__best"></span></span></button>
+            <button class="level-card is-locked" type="button" data-level="4" aria-pressed="false" disabled><span class="level-card__top"><span class="level-card__index">04</span><span class="level-card__stars" aria-hidden="true">🔒</span></span><span class="level-card__name">GRAVITY SHIFT</span><span class="level-card__meta"><span class="level-card__status">LOCKED</span><span class="level-card__best"></span></span></button>
+            <button class="level-card is-locked" type="button" data-level="5" aria-pressed="false" disabled><span class="level-card__top"><span class="level-card__index">05</span><span class="level-card__stars" aria-hidden="true">🔒</span></span><span class="level-card__name">LASER STORM</span><span class="level-card__meta"><span class="level-card__status">LOCKED</span><span class="level-card__best"></span></span></button>
+            <button class="level-card is-locked" type="button" data-level="6" aria-pressed="false" disabled><span class="level-card__top"><span class="level-card__index">06</span><span class="level-card__stars" aria-hidden="true">🔒</span></span><span class="level-card__name">QUANTUM CHAOS</span><span class="level-card__meta"><span class="level-card__status">LOCKED</span><span class="level-card__best"></span></span></button>
+            <button class="level-card is-locked" type="button" data-level="7" aria-pressed="false" disabled><span class="level-card__top"><span class="level-card__index">07</span><span class="level-card__stars" aria-hidden="true">🔒</span></span><span class="level-card__name">FINAL DIMENSION</span><span class="level-card__meta"><span class="level-card__status">LOCKED</span><span class="level-card__best"></span></span></button>
+          </div>
+          <div class="setup-achievements" aria-label="Achievement badges">
+            <span class="setup-achievements__label">ACHIEVEMENT BADGES</span>
+            <div class="setup-achievements__grid" id="setup-achievements-grid"></div>
           </div>
           <div class="setup-footer">
             <p class="selection-note" id="selection-note" aria-live="polite">NEON AWAKENING selected</p>
-            <button class="neon-button neon-button--play confirm-button" type="button" data-action="confirm-setup">CONFIRM SETUP <span class="button-arrow" aria-hidden="true">↗</span></button>
+            <div class="setup-footer__buttons">
+              <button class="neon-button neon-button--continue setup-continue-button" id="setup-continue-btn" type="button" data-action="continue-game" hidden>CONTINUE <span class="button-arrow" aria-hidden="true">↗</span></button>
+              <button class="neon-button neon-button--play confirm-button" type="button" data-action="confirm-setup">START LEVEL <span class="button-arrow" aria-hidden="true">↗</span></button>
+            </div>
           </div>
         </section>
 
@@ -196,12 +218,13 @@
               <span class="platform-floor-glow"></span>
             </div>
             <aside class="arena-side-panel arena-side-panel--right" aria-label="Energy readings">
+              <span class="arena-side-label">CRYSTAL OBJECTIVE</span>
+              <strong class="arena-crystal-count" id="arena-crystal-count">0 / 3</strong>
+              <div class="arena-crystal-pips" id="arena-crystal-pips" aria-hidden="true"></div>
+              <span class="arena-side-rule"></span>
               <span class="arena-side-label">CORE ENERGY</span>
               <div class="energy-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
               <span class="arena-side-caption">SIGNAL RESONATING</span>
-              <span class="arena-side-rule"></span>
-              <span class="arena-side-label">ARENA MODE</span>
-              <span class="arena-online"><i></i> ACTIVE</span>
             </aside>
           </div>
           <div class="arena-bottomline">
@@ -211,6 +234,79 @@
               <span class="arena-dash-status" id="arena-dash-status" role="status" aria-live="polite">SHIFT <b>DASH READY</b></span>
             </div>
             <button class="arena-menu-button" type="button" data-action="arena-menu">MAIN MENU <span aria-hidden="true">↗</span></button>
+          </div>
+        </section>
+
+        <section class="screen-view level-complete-screen" id="level-complete-screen" data-screen="level-complete" data-level="1" aria-labelledby="level-complete-heading" hidden>
+          <div class="complete-celebration" aria-hidden="true">
+            <span class="complete-halo complete-halo--outer"></span>
+            <span class="complete-halo complete-halo--inner"></span>
+            <span class="complete-burst-core"></span>
+            <i class="complete-spark complete-spark--one"></i>
+            <i class="complete-spark complete-spark--two"></i>
+            <i class="complete-spark complete-spark--three"></i>
+            <i class="complete-spark complete-spark--four"></i>
+            <i class="complete-spark complete-spark--five"></i>
+            <i class="complete-spark complete-spark--six"></i>
+            <i class="complete-spark complete-spark--seven"></i>
+            <i class="complete-spark complete-spark--eight"></i>
+          </div>
+          <p class="eyebrow"><span class="eyebrow__line"></span><span id="complete-eyebrow-text">OBJECTIVE COMPLETE · SIGNAL SYNCHRONIZED</span></p>
+          <h2 class="level-complete-title" id="level-complete-heading">LEVEL 01 <span>COMPLETE</span></h2>
+          <p class="level-complete-subtitle" id="level-complete-subtitle">NEON AWAKENING mastered. The next signal path is open.</p>
+
+          <div class="complete-stars" id="complete-stars" aria-label="Star rating">
+            <span class="reward-star" data-star="1" aria-hidden="true">★</span>
+            <span class="reward-star" data-star="2" aria-hidden="true">★</span>
+            <span class="reward-star" data-star="3" aria-hidden="true">★</span>
+          </div>
+
+          <div class="complete-status-pill" id="complete-unlock-banner" role="status" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="complete-unlock-text">LEVEL 02 · CRYSTAL CAVERN UNLOCKED</span>
+          </div>
+
+          <div class="complete-stats-grid">
+            <div class="complete-stat-card">
+              <span class="complete-stat-label">COMPLETION STATUS</span>
+              <strong class="complete-stat-value complete-stat-value--status" id="complete-status-value">COMPLETED</strong>
+              <span class="complete-stat-sub" id="complete-lives-sub">3 / 3 LIVES REMAINING</span>
+            </div>
+            <div class="complete-stat-card">
+              <span class="complete-stat-label">CRYSTALS COLLECTED</span>
+              <strong class="complete-stat-value" id="complete-crystals-value">3 / 3</strong>
+              <div class="complete-crystal-pips" id="complete-crystal-pips" aria-hidden="true"></div>
+            </div>
+            <div class="complete-stat-card complete-stat-card--score">
+              <span class="complete-stat-label">TOTAL SCORE <em class="new-best-tag" id="complete-new-best" hidden>NEW BEST</em></span>
+              <strong class="complete-stat-value complete-stat-value--score" id="complete-total-score">000000</strong>
+              <span class="complete-stat-sub" id="complete-best-score-note">BEST: 000000</span>
+            </div>
+          </div>
+
+          <div class="complete-breakdown" aria-label="Score bonus breakdown">
+            <div class="breakdown-row"><span>CRYSTAL PICKUPS</span><strong id="breakdown-pickups">+0</strong></div>
+            <div class="breakdown-row"><span>CRYSTAL BONUS</span><strong id="breakdown-crystal-bonus">+0</strong></div>
+            <div class="breakdown-row"><span>OBJECTIVE BONUS</span><strong id="breakdown-objective-bonus">+0</strong></div>
+            <div class="breakdown-row"><span>VITALITY BONUS</span><strong id="breakdown-vitality-bonus">+0</strong></div>
+          </div>
+
+          <div class="complete-badges-section" id="complete-badges-section">
+            <span class="complete-badges-title">REWARD BADGES</span>
+            <div class="complete-badges-list" id="complete-badges-list"></div>
+          </div>
+
+          <div class="complete-actions">
+            <button class="neon-button neon-button--play complete-next-btn" id="complete-next-btn" type="button" data-action="next-level">
+              <span class="button-icon" aria-hidden="true">▶</span>
+              <span id="complete-next-label">NEXT LEVEL</span>
+              <span class="button-arrow" aria-hidden="true">↗</span>
+            </button>
+            <div class="complete-secondary-actions">
+              <button class="complete-alt-btn" type="button" data-action="replay-level">REPLAY LEVEL</button>
+              <button class="complete-alt-btn" type="button" data-action="open-setup">LEVEL SELECT</button>
+              <button class="complete-alt-btn" type="button" data-action="back-menu">MAIN MENU</button>
+            </div>
           </div>
         </section>
 
@@ -224,7 +320,8 @@
           <p class="game-over-message">Your energy can shine again. Start a fresh run from the beginning.</p>
           <div class="game-over-score"><span>FINAL SCORE</span><strong id="game-over-score">000000</strong></div>
           <div class="game-over-actions">
-            <button class="neon-button neon-button--play" type="button" data-action="restart-game"><span>RETRY</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+            <button class="neon-button neon-button--play" type="button" data-action="restart-game"><span>RETRY LEVEL</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+            <button class="game-over-menu-button" type="button" data-action="open-setup">LEVEL SELECT</button>
             <button class="game-over-menu-button" type="button" data-action="game-over-menu">MAIN MENU</button>
           </div>
         </section>

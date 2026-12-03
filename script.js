@@ -10,6 +10,26 @@
   const screens = [...document.querySelectorAll('.screen-view')];
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const settingsKey = 'illuminated-quadarpole-settings';
+  const progressKey = 'illuminated-quadarpole-progress';
+  const TOTAL_LEVELS = 7;
+  const levelNames = {
+    1: 'NEON AWAKENING',
+    2: 'CRYSTAL CAVERN',
+    3: 'ELECTRIC MAZE',
+    4: 'GRAVITY SHIFT',
+    5: 'LASER STORM',
+    6: 'QUANTUM CHAOS',
+    7: 'FINAL DIMENSION'
+  };
+  const achievementCatalog = [
+    { id: 'first-signal', icon: '✦', title: 'FIRST SIGNAL', desc: 'Complete Level 1' },
+    { id: 'crystal-seeker', icon: '◈', title: 'CRYSTAL MASTER', desc: 'Collect every crystal in a level' },
+    { id: 'untouched', icon: '♥', title: 'PURE RESONANCE', desc: 'Complete a level with all 3 lives' },
+    { id: 'dash-flow', icon: '⚡', title: 'VELOCITY SURGE', desc: 'Use Dash during a completed level' },
+    { id: 'midpoint', icon: '◎', title: 'GRAVITY BREAKER', desc: 'Unlock Level 4' },
+    { id: 'storm-breaker', icon: '★', title: 'STORM SURVIVOR', desc: 'Complete Level 5' },
+    { id: 'campaign-master', icon: '♛', title: 'QUADARPOLE LEGEND', desc: 'Complete all 7 levels' }
+  ];
   const tutorialSteps = [
     {
       kicker: 'THE BIG IDEA',
@@ -218,12 +238,99 @@
   let cinematicTimer = 0;
   let levelTransitionTimer = 0;
   let levelAdvanceTimer = 0;
+  let scoreCountFrame = 0;
   let dashReadyAt = 0;
   let lastDashLabel = '';
+  let runScoreAtLevelStart = 0;
   const movementKeys = new Set();
   const playerMotion = { x: 0, y: 0, vx: 0, vy: 0, facingX: 0, facingY: -1, dashUntil: 0 };
-  const gameState = { level: 1, score: 0, lives: 3, hints: 2, progress: 0 };
+  const gameState = {
+    level: 1,
+    score: 0,
+    lives: 3,
+    hints: 2,
+    progress: 0,
+    crystalsCollected: 0,
+    totalCrystals: 3,
+    crystalPointsEarned: 0,
+    usedDashInLevel: false
+  };
   const vibrationSupported = typeof navigator.vibrate === 'function';
+
+  function createDefaultProgress() {
+    return {
+      unlockedLevel: 1,
+      completedLevels: [],
+      bestScores: {},
+      bestTotalScore: 0,
+      levelStars: {},
+      achievements: [],
+      hasStarted: false
+    };
+  }
+
+  function sanitizeProgress(raw) {
+    const base = createDefaultProgress();
+    if (!raw || typeof raw !== 'object') return base;
+
+    const validCompleted = Array.isArray(raw.completedLevels)
+      ? [...new Set(raw.completedLevels.map((n) => Math.floor(Number(n))).filter((n) => n >= 1 && n <= TOTAL_LEVELS))].sort((a, b) => a - b)
+      : [];
+    // Never allow a level > 1 to be unlocked unless the preceding level(s) are completed.
+    let contiguousCompleted = 0;
+    for (let lvl = 1; lvl <= TOTAL_LEVELS; lvl += 1) {
+      if (validCompleted.includes(lvl)) contiguousCompleted = lvl;
+      else break;
+    }
+    const maxAllowedUnlock = Math.min(TOTAL_LEVELS, contiguousCompleted + 1);
+    const requestedUnlock = Math.floor(Number(raw.unlockedLevel) || 1);
+    base.completedLevels = validCompleted.filter((n) => n <= contiguousCompleted);
+    base.unlockedLevel = Math.min(maxAllowedUnlock, Math.max(1, requestedUnlock));
+    base.hasStarted = Boolean(raw.hasStarted) || base.completedLevels.length > 0 || base.unlockedLevel > 1;
+    base.bestTotalScore = Number.isFinite(raw.bestTotalScore) && raw.bestTotalScore > 0 ? Math.floor(raw.bestTotalScore) : 0;
+
+    if (raw.bestScores && typeof raw.bestScores === 'object') {
+      for (let lvl = 1; lvl <= TOTAL_LEVELS; lvl += 1) {
+        const val = Number(raw.bestScores[String(lvl)]);
+        if (Number.isFinite(val) && val > 0) base.bestScores[String(lvl)] = Math.floor(val);
+      }
+    }
+    if (raw.levelStars && typeof raw.levelStars === 'object') {
+      for (let lvl = 1; lvl <= TOTAL_LEVELS; lvl += 1) {
+        const val = Math.floor(Number(raw.levelStars[String(lvl)]) || 0);
+        if (val >= 1 && val <= 3 && base.completedLevels.includes(lvl)) base.levelStars[String(lvl)] = val;
+      }
+    }
+    const validBadgeIds = new Set(achievementCatalog.map((item) => item.id));
+    if (Array.isArray(raw.achievements)) {
+      base.achievements = [...new Set(raw.achievements.filter((id) => validBadgeIds.has(id)))];
+    }
+    return base;
+  }
+
+  function loadProgress() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(progressKey) || 'null');
+      return sanitizeProgress(saved);
+    } catch {
+      return createDefaultProgress();
+    }
+  }
+
+  let progressData = loadProgress();
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(progressKey, JSON.stringify(progressData));
+    } catch {
+      // Progression still functions for this session if storage is unavailable.
+    }
+  }
+
+  function isLevelUnlocked(level) {
+    const n = Math.floor(Number(level) || 1);
+    return n >= 1 && n <= TOTAL_LEVELS && (n === 1 || n <= progressData.unlockedLevel);
+  }
 
   try {
     const savedSettings = JSON.parse(localStorage.getItem(settingsKey) || '{}');
@@ -361,7 +468,7 @@
       playToneSequence([[520, 0, 0.07, 0.15], [780, 0.045, 0.085, 0.11]], 0.24);
       return;
     }
-    if (['confirm-setup', 'restart-game', 'start-game'].includes(action)) {
+    if (['confirm-setup', 'restart-game', 'start-game', 'new-game', 'continue-game', 'next-level', 'replay-level'].includes(action)) {
       playToneSequence([[392, 0, 0.11, 0.16], [587.33, 0.08, 0.13, 0.14], [783.99, 0.17, 0.2, 0.12]], 0.28);
       return;
     }
@@ -645,6 +752,91 @@
     }
   }
 
+  function syncProgressionUi() {
+    const continueBtn = document.querySelector('#menu-continue-btn');
+    const continueMeta = document.querySelector('#menu-continue-meta');
+    const setupContinueBtn = document.querySelector('#setup-continue-btn');
+    const hasSavedRun = progressData.hasStarted || progressData.unlockedLevel > 1 || progressData.completedLevels.length > 0;
+    const latestLevel = Math.min(TOTAL_LEVELS, Math.max(1, progressData.unlockedLevel));
+    const latestName = levelNames[latestLevel] || levelNames[1];
+
+    if (continueBtn) {
+      continueBtn.disabled = !hasSavedRun;
+      continueBtn.setAttribute('aria-label', hasSavedRun
+        ? `Continue from Level ${latestLevel}: ${latestName}`
+        : 'Continue unavailable until a new game is started');
+    }
+    if (continueMeta) {
+      continueMeta.textContent = hasSavedRun
+        ? `LVL ${String(latestLevel).padStart(2, '0')} · ${latestName}`
+        : 'NO SAVED SIGNAL';
+    }
+    if (setupContinueBtn) {
+      setupContinueBtn.hidden = !hasSavedRun;
+      setupContinueBtn.textContent = `CONTINUE LVL ${String(latestLevel).padStart(2, '0')} ↗`;
+    }
+
+    const totalStars = Object.values(progressData.levelStars).reduce((sum, count) => sum + (Number(count) || 0), 0);
+    const unlockedCountEl = document.querySelector('#setup-unlocked-count');
+    const starsCountEl = document.querySelector('#setup-stars-count');
+    const badgesCountEl = document.querySelector('#setup-badges-count');
+    const bestScoreEl = document.querySelector('#setup-best-score');
+    if (unlockedCountEl) unlockedCountEl.textContent = `${progressData.unlockedLevel} / ${TOTAL_LEVELS}`;
+    if (starsCountEl) starsCountEl.textContent = `${totalStars} / ${TOTAL_LEVELS * 3} ★`;
+    if (badgesCountEl) badgesCountEl.textContent = `${progressData.achievements.length} / ${achievementCatalog.length}`;
+    if (bestScoreEl) bestScoreEl.textContent = String(progressData.bestTotalScore).padStart(6, '0');
+
+    const cards = [...document.querySelectorAll('.level-card')];
+    let selectedLevel = Number(document.querySelector('.level-card.is-selected')?.dataset.level || gameState.level || 1);
+    if (!isLevelUnlocked(selectedLevel)) selectedLevel = latestLevel;
+
+    cards.forEach((card) => {
+      const lvl = Number(card.dataset.level);
+      const unlocked = isLevelUnlocked(lvl);
+      const completed = progressData.completedLevels.includes(lvl);
+      const selected = unlocked && lvl === selectedLevel;
+      const stars = progressData.levelStars[String(lvl)] || 0;
+      const best = progressData.bestScores[String(lvl)] || 0;
+
+      card.disabled = !unlocked;
+      card.classList.toggle('is-locked', !unlocked);
+      card.classList.toggle('is-completed', completed);
+      card.classList.toggle('is-selected', selected);
+      card.setAttribute('aria-pressed', String(selected));
+      card.setAttribute('aria-disabled', String(!unlocked));
+
+      const starsEl = card.querySelector('.level-card__stars');
+      if (starsEl) starsEl.textContent = unlocked ? ('★'.repeat(stars) + '☆'.repeat(3 - stars)) : '🔒';
+
+      const statusEl = card.querySelector('.level-card__status');
+      if (statusEl) {
+        statusEl.textContent = !unlocked ? 'LOCKED' : selected ? 'SELECTED' : completed ? 'COMPLETED' : 'UNLOCKED';
+      }
+      const bestEl = card.querySelector('.level-card__best');
+      if (bestEl) bestEl.textContent = best > 0 ? `BEST ${String(best).padStart(6, '0')}` : '';
+    });
+
+    const selectionNote = document.querySelector('#selection-note');
+    if (selectionNote && isLevelUnlocked(selectedLevel)) {
+      const best = progressData.bestScores[String(selectedLevel)] || 0;
+      selectionNote.textContent = best > 0
+        ? `${levelNames[selectedLevel]} selected · Best ${String(best).padStart(6, '0')}`
+        : `${levelNames[selectedLevel]} selected`;
+    }
+
+    const achievementsGrid = document.querySelector('#setup-achievements-grid');
+    if (achievementsGrid) {
+      achievementsGrid.replaceChildren(...achievementCatalog.map((badge) => {
+        const unlocked = progressData.achievements.includes(badge.id);
+        const chip = document.createElement('span');
+        chip.className = `achievement-chip${unlocked ? ' is-unlocked' : ''}`;
+        chip.title = `${badge.title}: ${badge.desc}`;
+        chip.innerHTML = `<span class="achievement-chip__icon" aria-hidden="true">${badge.icon}</span><span>${badge.title}</span>`;
+        return chip;
+      }));
+    }
+  }
+
   function updateGameHud() {
     const levelNumber = document.querySelector('#hud-level-number');
     const levelName = document.querySelector('#hud-level-name');
@@ -656,8 +848,9 @@
     const progressFill = document.querySelector('#hud-progress-fill');
     const progressValue = document.querySelector('#hud-progress-value');
     const progressCaption = document.querySelector('#hud-progress-caption');
-    const levelCard = document.querySelector(`.level-card[data-level="${gameState.level}"]`);
-    const currentLevelName = levelCard?.querySelector('span:nth-child(2)')?.textContent || 'FIRST LIGHT';
+    const crystalCountEl = document.querySelector('#arena-crystal-count');
+    const crystalPipsEl = document.querySelector('#arena-crystal-pips');
+    const currentLevelName = levelNames[gameState.level] || 'NEON AWAKENING';
 
     if (levelNumber) levelNumber.textContent = String(gameState.level).padStart(2, '0');
     if (levelName) levelName.textContent = currentLevelName;
@@ -675,10 +868,22 @@
       });
       hearts.setAttribute('aria-label', `${gameState.lives} ${gameState.lives === 1 ? 'life' : 'lives'}`);
     }
+    if (crystalCountEl) crystalCountEl.textContent = `${gameState.crystalsCollected} / ${gameState.totalCrystals}`;
+    if (crystalPipsEl) {
+      crystalPipsEl.replaceChildren(...Array.from({ length: gameState.totalCrystals }, (_, index) => {
+        const pip = document.createElement('span');
+        pip.className = `crystal-pip${index < gameState.crystalsCollected ? ' is-collected' : ''}`;
+        return pip;
+      }));
+    }
     if (progressTrack) progressTrack.setAttribute('aria-valuenow', String(gameState.progress));
     if (progressFill) progressFill.style.width = `${gameState.progress}%`;
     if (progressValue) progressValue.textContent = `${gameState.progress}%`;
-    if (progressCaption) progressCaption.textContent = gameState.progress >= 100 ? 'SIGNAL COMPLETE' : 'FIELD SYNCHRONIZING';
+    if (progressCaption) {
+      progressCaption.textContent = gameState.progress >= 100
+        ? 'SIGNAL COMPLETE'
+        : `CRYSTALS ${gameState.crystalsCollected}/${gameState.totalCrystals} · SYNCHRONIZING`;
+    }
   }
 
   function awardScore(points) {
@@ -869,11 +1074,14 @@
   }
 
   function collectCrystal(crystal) {
-    if (!crystal || crystal.dataset.collected === 'true' || gameOver) return false;
+    if (!crystal || crystal.dataset.collected === 'true' || gameOver || levelCompletionPlayed) return false;
     crystal.dataset.collected = 'true';
     crystal.classList.add('is-collected');
     crystal.setAttribute('aria-hidden', 'true');
-    awardScore(Number(crystal.dataset.points) || 100);
+    const crystalPoints = Number(crystal.dataset.points) || 100;
+    gameState.crystalsCollected = Math.min(gameState.totalCrystals, gameState.crystalsCollected + 1);
+    gameState.crystalPointsEarned += crystalPoints;
+    awardScore(crystalPoints);
     playCrystalSound();
     spawnRainbowBurst();
     triggerCinematicMoment('collect');
@@ -881,8 +1089,16 @@
       try { navigator.vibrate(18); } catch { /* Unsupported implementations should not block play. */ }
     }
     window.dispatchEvent(new CustomEvent('game:crystal-collected', {
-      detail: { id: crystal.dataset.crystalId, points: Number(crystal.dataset.points) || 100, level: gameState.level }
+      detail: {
+        id: crystal.dataset.crystalId,
+        points: crystalPoints,
+        level: gameState.level,
+        collected: gameState.crystalsCollected,
+        total: gameState.totalCrystals
+      }
     }));
+    const targetProgress = Math.min(100, Math.round((gameState.crystalsCollected / Math.max(1, gameState.totalCrystals)) * 100));
+    setProgress(targetProgress);
     window.setTimeout(() => crystal.remove(), 600);
     return true;
   }
@@ -914,11 +1130,17 @@
   }
 
   function setLevel(level, resetRun = false) {
-    const safeLevel = Math.min(7, Math.max(1, Math.floor(Number(level) || 1)));
+    const safeLevel = Math.min(TOTAL_LEVELS, Math.max(1, Math.floor(Number(level) || 1)));
+    const levelCrystals = crystalLayouts[safeLevel] || crystalLayouts[1];
     gameState.level = safeLevel;
     gameState.progress = 0;
+    gameState.crystalsCollected = 0;
+    gameState.totalCrystals = levelCrystals.length;
+    gameState.crystalPointsEarned = 0;
+    gameState.usedDashInLevel = false;
     levelCompletionPlayed = false;
     window.clearTimeout(levelAdvanceTimer);
+    window.cancelAnimationFrame(scoreCountFrame);
     gameState.lives = 3;
     gameState.hints = 2;
     lifeLossLocked = false;
@@ -935,21 +1157,21 @@
     dismissHint();
     if (resetRun) {
       gameState.score = 0;
+      runScoreAtLevelStart = 0;
       gameState.lives = 3;
       gameState.hints = 2;
       gameState.progress = 0;
+    } else {
+      runScoreAtLevelStart = gameState.score;
     }
     const selectedCard = document.querySelector(`.level-card[data-level="${safeLevel}"]`);
-    if (selectedCard) {
+    if (selectedCard && !selectedCard.disabled) {
       document.querySelectorAll('.level-card').forEach((card) => {
-        const selected = card === selectedCard;
-        card.classList.toggle('is-selected', selected);
-        card.setAttribute('aria-pressed', String(selected));
-        const status = card.querySelector('.level-card__status');
-        if (status) status.textContent = selected ? 'SELECTED' : 'SIGNAL';
+        card.classList.toggle('is-selected', card === selectedCard);
       });
     }
-    const levelName = selectedCard?.querySelector('span:nth-child(2)')?.textContent || 'NEON AWAKENING';
+    syncProgressionUi();
+    const levelName = levelNames[safeLevel] || 'NEON AWAKENING';
     const arena = document.querySelector('#arena-screen');
     const heading = document.querySelector('#arena-heading');
     const subtitle = document.querySelector('#arena-subtitle');
@@ -987,6 +1209,7 @@
     if (gameOver) return;
     gameOver = true;
     lifeLossLocked = true;
+    window.clearTimeout(levelAdvanceTimer);
     movementKeys.clear();
     playerMotion.vx = 0;
     playerMotion.vy = 0;
@@ -994,6 +1217,11 @@
     window.cancelAnimationFrame(movementFrame);
     movementFrame = 0;
     document.querySelector('#arena-player')?.classList.remove('is-moving', 'is-dashing');
+    if (gameState.score > progressData.bestTotalScore) {
+      progressData.bestTotalScore = gameState.score;
+      saveProgress();
+      syncProgressionUi();
+    }
     const finalScore = document.querySelector('#game-over-score');
     if (finalScore) finalScore.textContent = String(gameState.score).padStart(6, '0');
 
@@ -1006,7 +1234,7 @@
 
   function loseLife(reason = 'collision', collisionInfo = null) {
     const arena = document.querySelector('#arena-screen');
-    if (gameOver || lifeLossLocked || gameState.lives <= 0 || !arena || arena.hidden) return false;
+    if (gameOver || lifeLossLocked || levelCompletionPlayed || gameState.lives <= 0 || !arena || arena.hidden) return false;
     lifeLossLocked = true;
     gameState.lives = Math.max(0, gameState.lives - 1);
     const lostHeart = document.querySelectorAll('#hud-hearts span')[gameState.lives];
@@ -1091,35 +1319,291 @@
     return true;
   }
 
+  function animateScoreCounter(element, targetScore) {
+    if (!element) return;
+    window.cancelAnimationFrame(scoreCountFrame);
+    const target = Math.max(0, Math.floor(targetScore));
+    if (!animationsEnabled || target === 0) {
+      element.textContent = String(target).padStart(6, '0');
+      return;
+    }
+    const duration = 750;
+    const startTime = performance.now();
+    const tick = (now) => {
+      const progress = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      element.textContent = String(Math.round(target * eased)).padStart(6, '0');
+      if (progress < 1) {
+        scoreCountFrame = window.requestAnimationFrame(tick);
+      }
+    };
+    scoreCountFrame = window.requestAnimationFrame(tick);
+  }
+
+  function populateLevelCompleteScreen(summary) {
+    const screen = document.querySelector('#level-complete-screen');
+    if (!screen) return;
+    const {
+      completedLevel,
+      levelName,
+      stars,
+      crystalsCollected,
+      totalCrystals,
+      livesRemaining,
+      pickupPoints,
+      crystalBonus,
+      objectiveBonus,
+      vitalityBonus,
+      totalRunScore,
+      bestLevelScore,
+      isNewBest,
+      unlockedNewLevel,
+      earnedBadges,
+      newlyUnlockedBadges
+    } = summary;
+
+    const isCampaignComplete = completedLevel >= TOTAL_LEVELS;
+    screen.dataset.level = String(completedLevel);
+    screen.classList.toggle('is-campaign-complete', isCampaignComplete);
+
+    const eyebrowText = document.querySelector('#complete-eyebrow-text');
+    const heading = document.querySelector('#level-complete-heading');
+    const subtitle = document.querySelector('#level-complete-subtitle');
+    const unlockText = document.querySelector('#complete-unlock-text');
+    const statusValue = document.querySelector('#complete-status-value');
+    const livesSub = document.querySelector('#complete-lives-sub');
+    const crystalsValue = document.querySelector('#complete-crystals-value');
+    const crystalPips = document.querySelector('#complete-crystal-pips');
+    const totalScoreEl = document.querySelector('#complete-total-score');
+    const newBestTag = document.querySelector('#complete-new-best');
+    const bestScoreNote = document.querySelector('#complete-best-score-note');
+    const pickupsEl = document.querySelector('#breakdown-pickups');
+    const crystalBonusEl = document.querySelector('#breakdown-crystal-bonus');
+    const objectiveBonusEl = document.querySelector('#breakdown-objective-bonus');
+    const vitalityBonusEl = document.querySelector('#breakdown-vitality-bonus');
+    const badgesList = document.querySelector('#complete-badges-list');
+    const nextBtn = document.querySelector('#complete-next-btn');
+    const nextLabel = document.querySelector('#complete-next-label');
+
+    if (eyebrowText) {
+      eyebrowText.textContent = isCampaignComplete
+        ? 'CAMPAIGN COMPLETE · ALL 7 DIMENSIONS MASTERED'
+        : 'OBJECTIVE COMPLETE · SIGNAL SYNCHRONIZED';
+    }
+    if (heading) {
+      heading.innerHTML = isCampaignComplete
+        ? 'FINAL DIMENSION <span>MASTERED</span>'
+        : `LEVEL ${String(completedLevel).padStart(2, '0')} <span>COMPLETE</span>`;
+    }
+    if (subtitle) {
+      subtitle.textContent = isCampaignComplete
+        ? 'All 7 signal paths harmonized. You have illuminated the entire Quadarpole.'
+        : `${levelName} stabilized. Bonus energy awarded for your precision.`;
+    }
+    if (unlockText) {
+      if (isCampaignComplete) {
+        unlockText.textContent = 'ALL 7 LEVELS COMPLETED · FULL ACCESS UNLOCKED';
+      } else {
+        const nextLvl = completedLevel + 1;
+        const nextName = levelNames[nextLvl] || '';
+        unlockText.textContent = unlockedNewLevel
+          ? `LEVEL ${String(nextLvl).padStart(2, '0')} · ${nextName} UNLOCKED!`
+          : `LEVEL ${String(nextLvl).padStart(2, '0')} · ${nextName} READY`;
+      }
+    }
+    if (statusValue) statusValue.textContent = isCampaignComplete ? 'MASTERED' : 'COMPLETED';
+    if (livesSub) livesSub.textContent = `${livesRemaining} / 3 LIVES REMAINING`;
+    if (crystalsValue) crystalsValue.textContent = `${crystalsCollected} / ${totalCrystals}`;
+    if (crystalPips) {
+      crystalPips.replaceChildren(...Array.from({ length: totalCrystals }, (_, index) => {
+        const pip = document.createElement('span');
+        pip.className = `crystal-pip${index < crystalsCollected ? ' is-collected' : ''}`;
+        return pip;
+      }));
+    }
+    if (newBestTag) newBestTag.hidden = !isNewBest;
+    if (bestScoreNote) bestScoreNote.textContent = `LEVEL BEST: ${String(bestLevelScore).padStart(6, '0')}`;
+    if (pickupsEl) pickupsEl.textContent = `+${pickupPoints}`;
+    if (crystalBonusEl) crystalBonusEl.textContent = `+${crystalBonus}`;
+    if (objectiveBonusEl) objectiveBonusEl.textContent = `+${objectiveBonus}`;
+    if (vitalityBonusEl) vitalityBonusEl.textContent = `+${vitalityBonus}`;
+
+    document.querySelectorAll('#complete-stars .reward-star').forEach((starEl) => {
+      const starIndex = Number(starEl.dataset.star);
+      starEl.classList.remove('is-earned');
+      void starEl.offsetWidth;
+      if (starIndex <= stars) starEl.classList.add('is-earned');
+    });
+
+    if (badgesList) {
+      const displayBadges = earnedBadges.length ? earnedBadges : [achievementCatalog[0]];
+      const newSet = new Set(newlyUnlockedBadges.map((b) => b.id));
+      badgesList.replaceChildren(...displayBadges.map((badge) => {
+        const item = document.createElement('span');
+        const isNew = newSet.has(badge.id);
+        item.className = `complete-badge${isNew ? ' is-newly-unlocked' : ''}`;
+        item.title = badge.desc;
+        item.innerHTML = `<span class="complete-badge__icon" aria-hidden="true">${badge.icon}</span><span>${badge.title}</span>${isNew ? '<em class="complete-badge__tag">NEW</em>' : ''}`;
+        return item;
+      }));
+    }
+
+    if (nextBtn && nextLabel) {
+      if (isCampaignComplete) {
+        nextBtn.dataset.action = 'new-game';
+        nextLabel.textContent = 'PLAY AGAIN (LEVEL 01)';
+      } else {
+        nextBtn.dataset.action = 'next-level';
+        nextLabel.textContent = `NEXT LEVEL · ${String(completedLevel + 1).padStart(2, '0')}`;
+      }
+    }
+
+    animateScoreCounter(totalScoreEl, totalRunScore);
+  }
+
+  function completeCurrentLevel() {
+    if (gameOver || levelCompletionPlayed) return;
+    levelCompletionPlayed = true;
+    lifeLossLocked = true;
+    movementKeys.clear();
+    playerMotion.dashUntil = 0;
+
+    const completedLevel = gameState.level;
+    const totalCrystals = Math.max(1, gameState.totalCrystals);
+    const crystalsCollected = Math.min(totalCrystals, gameState.crystalsCollected);
+    const allCrystals = crystalsCollected >= totalCrystals;
+    const pickupPoints = gameState.crystalPointsEarned;
+    const crystalBonus = (crystalsCollected * 75) + (allCrystals ? 250 : 0);
+    const objectiveBonus = 300 + completedLevel * 100;
+    const vitalityBonus = gameState.lives * 150;
+    const totalBonus = crystalBonus + objectiveBonus + vitalityBonus;
+
+    awardScore(totalBonus);
+    const levelEarnedScore = pickupPoints + totalBonus;
+
+    let stars = 1;
+    if (allCrystals || gameState.lives === 3) stars = 2;
+    if (allCrystals && gameState.lives >= 2) stars = 3;
+
+    progressData.hasStarted = true;
+    if (!progressData.completedLevels.includes(completedLevel)) {
+      progressData.completedLevels = [...progressData.completedLevels, completedLevel].sort((a, b) => a - b);
+    }
+    const previousUnlocked = progressData.unlockedLevel;
+    const nextTarget = Math.min(TOTAL_LEVELS, completedLevel + 1);
+    const unlockedNewLevel = completedLevel < TOTAL_LEVELS && nextTarget > previousUnlocked;
+    if (completedLevel < TOTAL_LEVELS) {
+      progressData.unlockedLevel = Math.max(progressData.unlockedLevel, nextTarget);
+    }
+
+    const prevBestLevel = progressData.bestScores[String(completedLevel)] || 0;
+    const isNewBest = levelEarnedScore > prevBestLevel;
+    const bestLevelScore = Math.max(prevBestLevel, levelEarnedScore);
+    progressData.bestScores[String(completedLevel)] = bestLevelScore;
+    progressData.bestTotalScore = Math.max(progressData.bestTotalScore, gameState.score);
+    progressData.levelStars[String(completedLevel)] = Math.max(progressData.levelStars[String(completedLevel)] || 0, stars);
+
+    const earnedThisRunIds = [];
+    if (completedLevel === 1) earnedThisRunIds.push('first-signal');
+    if (allCrystals) earnedThisRunIds.push('crystal-seeker');
+    if (gameState.lives === 3) earnedThisRunIds.push('untouched');
+    if (gameState.usedDashInLevel) earnedThisRunIds.push('dash-flow');
+    if (progressData.unlockedLevel >= 4) earnedThisRunIds.push('midpoint');
+    if (completedLevel >= 5) earnedThisRunIds.push('storm-breaker');
+    if (progressData.completedLevels.length >= TOTAL_LEVELS) earnedThisRunIds.push('campaign-master');
+
+    const newlyUnlockedBadges = [];
+    const earnedBadges = [];
+    for (const id of earnedThisRunIds) {
+      const badge = achievementCatalog.find((entry) => entry.id === id);
+      if (!badge) continue;
+      earnedBadges.push(badge);
+      if (!progressData.achievements.includes(id)) {
+        progressData.achievements.push(id);
+        newlyUnlockedBadges.push(badge);
+      }
+    }
+
+    saveProgress();
+    syncProgressionUi();
+
+    playLevelCompleteSound();
+    triggerCinematicMoment('complete');
+    window.dispatchEvent(new CustomEvent('game:level-complete', {
+      detail: {
+        level: completedLevel,
+        score: gameState.score,
+        levelScore: levelEarnedScore,
+        crystalsCollected,
+        totalCrystals,
+        stars,
+        unlockedLevel: progressData.unlockedLevel,
+        source: 'hud'
+      }
+    }));
+    if (completedLevel === TOTAL_LEVELS) {
+      window.dispatchEvent(new CustomEvent('game:campaign-complete', { detail: { score: gameState.score } }));
+    }
+
+    const arena = document.querySelector('#arena-screen');
+    arena?.classList.add('is-level-complete');
+
+    window.clearTimeout(levelAdvanceTimer);
+    levelAdvanceTimer = window.setTimeout(() => {
+      const activeArena = document.querySelector('#arena-screen');
+      if (gameOver || gameState.level !== completedLevel || !activeArena || activeArena.hidden) return;
+      showScreen('level-complete');
+      populateLevelCompleteScreen({
+        completedLevel,
+        levelName: levelNames[completedLevel] || 'SIGNAL',
+        stars,
+        crystalsCollected,
+        totalCrystals,
+        livesRemaining: gameState.lives,
+        pickupPoints,
+        crystalBonus,
+        objectiveBonus,
+        vitalityBonus,
+        totalRunScore: gameState.score,
+        bestLevelScore,
+        isNewBest,
+        unlockedNewLevel,
+        earnedBadges,
+        newlyUnlockedBadges
+      });
+    }, animationsEnabled ? 1100 : 280);
+  }
+
   function setProgress(progress) {
     const previousProgress = gameState.progress;
     gameState.progress = Math.min(100, Math.max(0, Math.floor(Number(progress) || 0)));
     updateGameHud();
     if (gameState.progress >= 100 && previousProgress < 100 && !levelCompletionPlayed) {
-      levelCompletionPlayed = true;
-      const completedLevel = gameState.level;
-      playLevelCompleteSound();
-      triggerCinematicMoment('complete');
-      window.dispatchEvent(new CustomEvent('game:level-complete', { detail: { level: completedLevel, score: gameState.score, source: 'hud' } }));
-      window.clearTimeout(levelAdvanceTimer);
-      levelAdvanceTimer = window.setTimeout(() => {
-        const arena = document.querySelector('#arena-screen');
-        if (gameOver || gameState.level !== completedLevel || !arena || arena.hidden) return;
-        if (completedLevel < 7) {
-          setLevel(completedLevel + 1);
-          showScreen('arena');
-        } else {
-          arena.classList.add('is-level-complete');
-          const subtitle = document.querySelector('#arena-subtitle');
-          if (subtitle) subtitle.textContent = 'Final dimension mastered. The signal is yours.';
-          window.dispatchEvent(new CustomEvent('game:campaign-complete', { detail: { score: gameState.score } }));
-        }
-      }, 1450);
+      completeCurrentLevel();
     }
   }
 
   function completeLevel() {
     setProgress(100);
+  }
+
+  function startNewGame() {
+    progressData.unlockedLevel = 1;
+    progressData.completedLevels = [];
+    progressData.hasStarted = true;
+    saveProgress();
+    syncProgressionUi();
+    setLevel(1, true);
+    showScreen('arena');
+  }
+
+  function continueLatestLevel() {
+    const resumeLevel = Math.min(TOTAL_LEVELS, Math.max(1, progressData.unlockedLevel || 1));
+    progressData.hasStarted = true;
+    saveProgress();
+    syncProgressionUi();
+    setLevel(resumeLevel, true);
+    showScreen('arena');
   }
 
   window.illuminatedGame = Object.freeze({
@@ -1133,6 +1617,15 @@
     loseLife,
     reportCollision,
     clearCollision,
+    startNewGame,
+    continueGame: continueLatestLevel,
+    getProgress: () => ({
+      ...progressData,
+      completedLevels: [...progressData.completedLevels],
+      bestScores: { ...progressData.bestScores },
+      levelStars: { ...progressData.levelStars },
+      achievements: [...progressData.achievements]
+    }),
     reportIncorrectAttempt: () => loseLife('incorrect')
   });
 
@@ -1389,13 +1882,14 @@
   function dashPlayer() {
     const { arena } = getMovementElements();
     const now = performance.now();
-    if (!arena || arena.hidden || gameOver || now < dashReadyAt) return;
+    if (!arena || arena.hidden || gameOver || levelCompletionPlayed || now < dashReadyAt) return;
     const directionLength = Math.hypot(playerMotion.facingX, playerMotion.facingY) || 1;
     const dashPower = 430;
     playerMotion.vx += (playerMotion.facingX / directionLength) * dashPower;
     playerMotion.vy += (playerMotion.facingY / directionLength) * dashPower;
     playerMotion.dashUntil = now + 190;
     dashReadyAt = now + 1250;
+    gameState.usedDashInLevel = true;
     const { player } = getMovementElements();
     player?.classList.add('is-dashing');
     updateDashStatus(now);
@@ -1501,7 +1995,12 @@
     const actionButton = event.target.closest('[data-action]');
     if (actionButton) {
       const { action } = actionButton.dataset;
-      if (action === 'open-setup') showScreen('setup');
+      if (action === 'new-game') startNewGame();
+      if (action === 'continue-game') continueLatestLevel();
+      if (action === 'open-setup') {
+        syncProgressionUi();
+        showScreen('setup');
+      }
       if (action === 'open-instructions') {
         tutorialStep = 0;
         renderTutorial();
@@ -1511,15 +2010,38 @@
         syncSettingButtons();
         showScreen('settings');
       }
-      if (action === 'back-menu') showScreen('menu');
-      if (action === 'arena-setup') showScreen('setup');
-      if (action === 'arena-menu') showScreen('menu');
+      if (action === 'back-menu') {
+        syncProgressionUi();
+        showScreen('menu');
+      }
+      if (action === 'arena-setup') {
+        syncProgressionUi();
+        showScreen('setup');
+      }
+      if (action === 'arena-menu') {
+        syncProgressionUi();
+        showScreen('menu');
+      }
+      if (action === 'next-level') {
+        const nextLevel = gameState.level + 1;
+        if (nextLevel <= TOTAL_LEVELS && isLevelUnlocked(nextLevel)) {
+          setLevel(nextLevel, false);
+          showScreen('arena');
+        }
+      }
+      if (action === 'replay-level') {
+        gameState.score = runScoreAtLevelStart;
+        setLevel(gameState.level, false);
+        showScreen('arena');
+      }
       if (action === 'restart-game') {
-        setLevel(1, true);
+        gameState.score = runScoreAtLevelStart;
+        setLevel(gameState.level, false);
         showScreen('arena');
       }
       if (action === 'game-over-menu') {
         setLevel(1, true);
+        syncProgressionUi();
         showScreen('menu');
       }
       if (action === 'request-hint') requestHint();
@@ -1536,17 +2058,21 @@
         const hintDemo = document.querySelector('#tutorial-hint-demo');
         if (hintDemo) hintDemo.hidden = false;
       }
-      if (action === 'start-game') showScreen('setup');
+      if (action === 'start-game') {
+        syncProgressionUi();
+        showScreen('setup');
+      }
       if (action === 'confirm-setup') {
         const selected = document.querySelector('.level-card.is-selected');
         const note = document.querySelector('#selection-note');
-        if (selected) {
-          const level = Number(selected.dataset.level);
-          const levelName = selected.querySelector('span:nth-child(2)').textContent;
-          if (note) note.textContent = `${levelName} setup saved`;
-          setLevel(level, true);
-          showScreen('arena');
-        }
+        const chosenLevel = selected ? Number(selected.dataset.level) : 1;
+        const levelToPlay = isLevelUnlocked(chosenLevel) ? chosenLevel : 1;
+        const levelName = levelNames[levelToPlay] || levelNames[1];
+        progressData.hasStarted = true;
+        saveProgress();
+        if (note) note.textContent = `${levelName} launched`;
+        setLevel(levelToPlay, true);
+        showScreen('arena');
         actionButton.classList.add('is-confirmed');
         window.setTimeout(() => actionButton.classList.remove('is-confirmed'), 450);
       }
@@ -1561,14 +2087,16 @@
 
     const levelButton = event.target.closest('.level-card');
     if (levelButton) {
+      const targetLevel = Number(levelButton.dataset.level);
+      if (levelButton.disabled || !isLevelUnlocked(targetLevel)) return;
       document.querySelectorAll('.level-card').forEach((card) => {
         const selected = card === levelButton;
         card.classList.toggle('is-selected', selected);
         card.setAttribute('aria-pressed', String(selected));
-        card.querySelector('.level-card__status').textContent = selected ? 'SELECTED' : 'SIGNAL';
       });
+      syncProgressionUi();
       const note = document.querySelector('#selection-note');
-      if (note) note.textContent = `${levelButton.querySelector('span:nth-child(2)').textContent} selected`;
+      if (note) note.textContent = `${levelNames[targetLevel] || 'LEVEL'} selected`;
     }
 
     const settingButton = event.target.closest('[data-setting]');
@@ -1645,6 +2173,7 @@
   }
 
   syncSettingButtons();
+  syncProgressionUi();
 
   if (!canvas || !context) return;
 
