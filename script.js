@@ -32,127 +32,261 @@
   ];
   const tutorialSteps = [
     {
-      kicker: '01 · CONTROLS',
-      title: 'How to Move',
-      description: 'Use Arrow keys or W A S D to steer smoothly around the arena, or drag the on-screen touch joystick. Press Shift or tap DASH for a quick burst.',
+      kicker: '01 · FOUR-POLE FIELDS',
+      title: 'Alternate Quadrupole Fields',
+      description: 'Click any Parchment-Seal Quadrupole (or press Q) to alternate its four-pole electric field (+ / -). Focused fields pull drifting ions tightly down the winding tube.',
       visual: 'controls',
-      subtitle: 'Smooth 360° movement on desktop and mobile.'
+      subtitle: 'Watch the live dotted trajectory bend when poles flip.'
     },
     {
-      kicker: '02 · HAZARDS',
-      title: 'Avoid Obstacles',
-      description: 'Glowing blocks, plasma orbs, rings, barriers, and firing lasers cost 1 of your 3 lives on contact. Watch for flashing ⚠ laser warnings before beams fire!',
-      visual: 'obstacles',
-      subtitle: 'Steer wide or use Shift Dash to pass danger.'
-    },
-    {
-      kicker: '03 · COLLECTIBLES',
-      title: 'Collect Rewards',
-      description: 'Move onto every shimmering crystal gem to earn score points, charge the Signal Progress bar, and unlock bonus completion stars.',
-      visual: 'energy',
-      subtitle: 'Every crystal boosts your score and signal.'
-    },
-    {
-      kicker: '04 · VICTORY',
-      title: 'Win Each Level',
-      description: 'Collect all crystals to reach 100% progress and unlock the next dimension. On Level 7, gather crystals to defeat the Hyperion Core final boss!',
+      kicker: '02 · MIRROR SWITCHES',
+      title: 'Rotate Mirrors 45 Degrees',
+      description: 'Click any Mirror Switch (or press E) to rotate linked mirror panels by 45 degrees and reflect glowing ions smoothly around bends in the manuscript tube.',
       visual: 'goal',
-      subtitle: 'Complete all 7 levels to restore the dimension.'
+      subtitle: 'Align mirrors to steer ions down every corridor turn.'
+    },
+    {
+      kicker: '03 · MARGINALIA INK',
+      title: 'Avoid Fading Marginalia Ink',
+      description: 'Dark crimson marginalia ink pulses along the tube margins—wait for it to fade translucent (or Shift Phase-Boost) before your ion crosses, and keep inside the glass tube walls.',
+      visual: 'obstacles',
+      subtitle: 'Fading ink clears safely when its contour dims.'
+    },
+    {
+      kicker: '04 · FOCUS & RESTORE',
+      title: 'Collect Crystals & Seal the Tube',
+      description: 'Focus ions through glowing Resonance Crystals into the Collector Seal to reach 100% Signal across 7 chambers. In Level 7, channel focused ions into the Hyperion Core!',
+      visual: 'energy',
+      subtitle: 'Complete all 7 illuminated chambers to win.'
     }
   ];
   const levelHints = {
-    1: ['Every glow belongs to a larger pattern.', 'The quietest light may matter as much as the brightest.'],
-    2: ['Color can tell more than brightness.', 'A shift in hue may signal a shift in energy.'],
-    3: ['Some signals linger after their source fades.', 'The space between pulses is part of the rhythm.'],
-    4: ['Distance can hide relationships, not just objects.', 'Far-off lights may share a pattern with nearby ones.'],
-    5: ['Energy leaves traces as it travels.', 'A path can be read by what it illuminates.'],
-    6: ['Opposing forces can still find balance.', 'Stillness can reveal what motion hides.'],
-    7: ['Collect glowing crystals to unleash Resonance Strikes against the Hyperion Core.', 'Watch for warning rings and sightlines—use Shift to dash safely through incoming waves!']
+    1: ['Flip the Parchment Seal to Q+ to focus the ion straight toward the corner.', 'Toggle the Mirror Switch once (45°) so the rightward ion bounces straight down to the Collector.'],
+    2: ['Set Q1 to Q+ to steady the first turn, then rotate Switch A once (90° → 135°) to bounce UP and RIGHT.', 'Wait for the middle marginalia ink blot to fade before pulsing across to Q2.'],
+    3: ['Guide the ion across the top lane into M1 (45°), then toggle Switch B (135° / 45°) to bounce down into the lower seal.', 'Alternate Q2 polarity so the S-bend curves cleanly away from the dark marginalia ink.'],
+    4: ['The emitter fires downward: align Switch A to 45° so M1 sends the ion right and M2 sends it down.', 'Flip Q2 to Q+ along the bottom corridor and time the ink fade into the Collector.'],
+    5: ['Couple Switch A (135°) for the upper-left ascent, then Switch B to turn right-then-down around the spiral.', 'Alternate all three quadrupole seals so each leg stays centered inside the narrow glass tube.'],
+    6: ['Thread both U-bends cleanly: Switch A rotates M1 & M2 to 45°, while Switch B aligns M3 & M4 to 135°.', 'Wait for the pulsing ink margins along the vertical shafts to fade before each ion passes.'],
+    7: ['Align Switch A (M1 135°, M2 45°) and Switch B (M3 135°) to channel focused ions upward into the Hyperion Core.', 'Focus 3 resonance ion strikes into the boss seal while dodging ink waves with Shift Phase-Boost!']
   };
-  const obstacleLayouts = {
-    1: [
-      { type: 'block', x: 22, y: 62, color: 'violet' },
-      { type: 'orb', x: 78, y: 56, color: 'pink' }
-    ],
-    2: [
-      { type: 'orb', x: 24, y: 58, color: 'cyan' },
-      { type: 'ring', x: 74, y: 68, color: 'pink' }
-    ],
-    3: [
-      { type: 'orb', x: 22, y: 46, color: 'gold' },
-      { type: 'barrier', x: 78, y: 44, color: 'cyan', angle: -26 },
-      { type: 'laser', orientation: 'horizontal', x: 50, y: 72, color: 'purple' }
-    ],
-    4: [
-      { type: 'orb', x: 22, y: 54, color: 'gold' },
-      { type: 'platform', x: 78, y: 38, color: 'cyan' },
-      { type: 'ring', x: 68, y: 74, color: 'blue' }
-    ],
-    5: [
-      { type: 'block', x: 22, y: 56, color: 'gold' },
-      { type: 'orb', x: 56, y: 56, color: 'cyan' },
-      { type: 'laser', orientation: 'horizontal', x: 40, y: 80, color: 'red' },
-      { type: 'laser', orientation: 'vertical', x: 80, y: 48, color: 'pink' }
-    ],
-    6: [
-      { type: 'orb', x: 20, y: 34, color: 'blue' },
-      { type: 'barrier', x: 80, y: 36, color: 'gold', angle: -24 },
-      { type: 'ring', x: 22, y: 80, color: 'cyan' },
-      { type: 'laser', orientation: 'rotating', x: 50, y: 58, color: 'pink' }
-    ],
-    7: [
-      { type: 'ring', x: 16, y: 62, color: 'gold' },
-      { type: 'ring', x: 84, y: 62, color: 'purple' }
-    ]
+  const obstacleLayouts = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [] };
+  const chamberLayouts = {
+    1: {
+      ionsRequired: 2,
+      tubeRadiusPct: 14,
+      emitter: { x: 14, y: 28, dirX: 1, dirY: 0 },
+      collector: { x: 64, y: 80 },
+      tubeWaypoints: [{ x: 14, y: 28 }, { x: 64, y: 28 }, { x: 64, y: 80 }],
+      quadrupoles: [
+        { id: 'Q1', label: 'SEAL I', x: 36, y: 28, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.0 }
+      ],
+      switches: [
+        { id: 'SW1', label: 'SWITCH A', x: 76, y: 18, mirrorIds: ['M1'] }
+      ],
+      mirrors: [
+        { id: 'M1', switchId: 'SW1', x: 64, y: 28, angleDeg: 0 }
+      ],
+      inkZones: [
+        { id: 'INK1', x: 64, y: 54, radiusPct: 6.2, speed: 1.5, phase: 0.4 }
+      ]
+    },
+    2: {
+      ionsRequired: 2,
+      tubeRadiusPct: 13.5,
+      emitter: { x: 14, y: 74, dirX: 1, dirY: 0 },
+      collector: { x: 86, y: 24 },
+      tubeWaypoints: [{ x: 14, y: 74 }, { x: 48, y: 74 }, { x: 48, y: 24 }, { x: 86, y: 24 }],
+      quadrupoles: [
+        { id: 'Q1', label: 'SEAL I', x: 30, y: 74, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.05 },
+        { id: 'Q2', label: 'SEAL II', x: 68, y: 24, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.05 }
+      ],
+      switches: [
+        { id: 'SW1', label: 'SWITCH A', x: 34, y: 48, mirrorIds: ['M1', 'M2'] }
+      ],
+      mirrors: [
+        { id: 'M1', switchId: 'SW1', x: 48, y: 74, angleDeg: 90 },
+        { id: 'M2', switchId: 'SW1', x: 48, y: 24, angleDeg: 90 }
+      ],
+      inkZones: [
+        { id: 'INK1', x: 48, y: 49, radiusPct: 6.8, speed: 1.8, phase: 0 }
+      ]
+    },
+    3: {
+      ionsRequired: 3,
+      tubeRadiusPct: 13,
+      emitter: { x: 14, y: 24, dirX: 1, dirY: 0 },
+      collector: { x: 26, y: 84 },
+      tubeWaypoints: [{ x: 14, y: 24 }, { x: 80, y: 24 }, { x: 80, y: 56 }, { x: 26, y: 56 }, { x: 26, y: 84 }],
+      quadrupoles: [
+        { id: 'Q1', label: 'SEAL I', x: 44, y: 24, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.1 },
+        { id: 'Q2', label: 'SEAL II', x: 54, y: 56, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.1 }
+      ],
+      switches: [
+        { id: 'SW1', label: 'SWITCH A', x: 88, y: 15, mirrorIds: ['M1'] },
+        { id: 'SW2', label: 'SWITCH B', x: 14, y: 56, mirrorIds: ['M2', 'M3'] }
+      ],
+      mirrors: [
+        { id: 'M1', switchId: 'SW1', x: 80, y: 24, angleDeg: 0 },
+        { id: 'M2', switchId: 'SW2', x: 80, y: 56, angleDeg: 90 },
+        { id: 'M3', switchId: 'SW2', x: 26, y: 56, angleDeg: 0 }
+      ],
+      inkZones: [
+        { id: 'INK1', x: 62, y: 24, radiusPct: 6.4, speed: 1.9, phase: 0.2 },
+        { id: 'INK2', x: 38, y: 56, radiusPct: 6.4, speed: 2.0, phase: 2.5 }
+      ]
+    },
+    4: {
+      ionsRequired: 3,
+      tubeRadiusPct: 12.5,
+      emitter: { x: 50, y: 16, dirX: 0, dirY: 1 },
+      collector: { x: 22, y: 82 },
+      tubeWaypoints: [{ x: 50, y: 16 }, { x: 50, y: 48 }, { x: 84, y: 48 }, { x: 84, y: 82 }, { x: 22, y: 82 }],
+      quadrupoles: [
+        { id: 'Q1', label: 'SEAL I', x: 50, y: 31, axisDeg: 90, polarity: -1, targetPolarity: 1, strength: 1.15 },
+        { id: 'Q2', label: 'SEAL II', x: 54, y: 82, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.15 }
+      ],
+      switches: [
+        { id: 'SW1', label: 'SWITCH A', x: 68, y: 30, mirrorIds: ['M1', 'M2'] },
+        { id: 'SW2', label: 'SWITCH B', x: 91, y: 74, mirrorIds: ['M3'] }
+      ],
+      mirrors: [
+        { id: 'M1', switchId: 'SW1', x: 50, y: 48, angleDeg: 0 },
+        { id: 'M2', switchId: 'SW1', x: 84, y: 48, angleDeg: 0 },
+        { id: 'M3', switchId: 'SW2', x: 84, y: 82, angleDeg: 90 }
+      ],
+      inkZones: [
+        { id: 'INK1', x: 67, y: 48, radiusPct: 6.6, speed: 2.1, phase: 0.5 },
+        { id: 'INK2', x: 68, y: 82, radiusPct: 6.6, speed: 2.2, phase: 3.1 }
+      ]
+    },
+    5: {
+      ionsRequired: 3,
+      tubeRadiusPct: 12,
+      emitter: { x: 14, y: 52, dirX: 1, dirY: 0 },
+      collector: { x: 42, y: 78 },
+      tubeWaypoints: [{ x: 14, y: 52 }, { x: 40, y: 52 }, { x: 40, y: 22 }, { x: 74, y: 22 }, { x: 74, y: 78 }, { x: 42, y: 78 }],
+      quadrupoles: [
+        { id: 'Q1', label: 'SEAL I', x: 26, y: 52, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.2 },
+        { id: 'Q2', label: 'SEAL II', x: 57, y: 22, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.2 },
+        { id: 'Q3', label: 'SEAL III', x: 74, y: 50, axisDeg: 90, polarity: -1, targetPolarity: 1, strength: 1.2 }
+      ],
+      switches: [
+        { id: 'SW1', label: 'SWITCH A', x: 24, y: 28, mirrorIds: ['M1', 'M2'] },
+        { id: 'SW2', label: 'SWITCH B', x: 88, y: 50, mirrorIds: ['M3', 'M4'] }
+      ],
+      mirrors: [
+        { id: 'M1', switchId: 'SW1', x: 40, y: 52, angleDeg: 90 },
+        { id: 'M2', switchId: 'SW1', x: 40, y: 22, angleDeg: 90 },
+        { id: 'M3', switchId: 'SW2', x: 74, y: 22, angleDeg: 0 },
+        { id: 'M4', switchId: 'SW2', x: 74, y: 78, angleDeg: 90 }
+      ],
+      inkZones: [
+        { id: 'INK1', x: 40, y: 37, radiusPct: 6.2, speed: 2.3, phase: 0 },
+        { id: 'INK2', x: 74, y: 38, radiusPct: 6.2, speed: 2.4, phase: 2.1 },
+        { id: 'INK3', x: 58, y: 78, radiusPct: 6.2, speed: 2.3, phase: 4.2 }
+      ]
+    },
+    6: {
+      ionsRequired: 3,
+      tubeRadiusPct: 11.8,
+      emitter: { x: 14, y: 24, dirX: 1, dirY: 0 },
+      collector: { x: 88, y: 26 },
+      tubeWaypoints: [{ x: 14, y: 24 }, { x: 38, y: 24 }, { x: 38, y: 76 }, { x: 68, y: 76 }, { x: 68, y: 26 }, { x: 88, y: 26 }],
+      quadrupoles: [
+        { id: 'Q1', label: 'SEAL I', x: 26, y: 24, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.25 },
+        { id: 'Q2', label: 'SEAL II', x: 38, y: 50, axisDeg: 90, polarity: -1, targetPolarity: 1, strength: 1.25 },
+        { id: 'Q3', label: 'SEAL III', x: 68, y: 50, axisDeg: 90, polarity: -1, targetPolarity: 1, strength: 1.25 }
+      ],
+      switches: [
+        { id: 'SW1', label: 'SWITCH A', x: 20, y: 52, mirrorIds: ['M1', 'M2'] },
+        { id: 'SW2', label: 'SWITCH B', x: 53, y: 48, mirrorIds: ['M3', 'M4'] }
+      ],
+      mirrors: [
+        { id: 'M1', switchId: 'SW1', x: 38, y: 24, angleDeg: 0 },
+        { id: 'M2', switchId: 'SW1', x: 38, y: 76, angleDeg: 0 },
+        { id: 'M3', switchId: 'SW2', x: 68, y: 76, angleDeg: 90 },
+        { id: 'M4', switchId: 'SW2', x: 68, y: 26, angleDeg: 90 }
+      ],
+      inkZones: [
+        { id: 'INK1', x: 38, y: 37, radiusPct: 6.2, speed: 2.5, phase: 0.4 },
+        { id: 'INK2', x: 53, y: 76, radiusPct: 6.4, speed: 2.6, phase: 2.4 },
+        { id: 'INK3', x: 68, y: 38, radiusPct: 6.2, speed: 2.5, phase: 4.5 }
+      ]
+    },
+    7: {
+      ionsRequired: 3,
+      tubeRadiusPct: 12.5,
+      emitter: { x: 14, y: 78, dirX: 1, dirY: 0 },
+      collector: { x: 50, y: 24 },
+      tubeWaypoints: [{ x: 14, y: 78 }, { x: 84, y: 78 }, { x: 84, y: 48 }, { x: 50, y: 48 }, { x: 50, y: 24 }],
+      quadrupoles: [
+        { id: 'Q1', label: 'SEAL I', x: 34, y: 78, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.3 },
+        { id: 'Q2', label: 'SEAL II', x: 64, y: 78, axisDeg: 0, polarity: -1, targetPolarity: 1, strength: 1.3 },
+        { id: 'Q3', label: 'SEAL III', x: 50, y: 38, axisDeg: 90, polarity: -1, targetPolarity: 1, strength: 1.35 }
+      ],
+      switches: [
+        { id: 'SW1', label: 'SWITCH A', x: 91, y: 63, mirrorIds: ['M1', 'M2'] },
+        { id: 'SW2', label: 'SWITCH B', x: 34, y: 48, mirrorIds: ['M3'] }
+      ],
+      mirrors: [
+        { id: 'M1', switchId: 'SW1', x: 84, y: 78, angleDeg: 90 },
+        { id: 'M2', switchId: 'SW1', x: 84, y: 48, angleDeg: 0 },
+        { id: 'M3', switchId: 'SW2', x: 50, y: 48, angleDeg: 90 }
+      ],
+      inkZones: [
+        { id: 'INK1', x: 48, y: 78, radiusPct: 6.2, speed: 2.6, phase: 0.7 },
+        { id: 'INK2', x: 67, y: 48, radiusPct: 6.2, speed: 2.7, phase: 3.1 }
+      ]
+    }
   };
   const crystalLayouts = {
     1: [
-      { x: 50, y: 86, color: 'cyan', shape: 'shard', points: 100 },
-      { x: 86, y: 30, color: 'pink', shape: 'diamond', points: 150 },
-      { x: 14, y: 34, color: 'green', shape: 'hex', points: 100 }
+      { x: 26, y: 31, color: 'cyan', shape: 'shard', points: 100 },
+      { x: 48, y: 28, color: 'pink', shape: 'diamond', points: 150 },
+      { x: 64, y: 66, color: 'green', shape: 'hex', points: 100 }
     ],
     2: [
-      { x: 14, y: 30, color: 'gold', shape: 'diamond', points: 100 },
-      { x: 50, y: 62, color: 'purple', shape: 'shard', points: 150 },
-      { x: 88, y: 86, color: 'cyan', shape: 'hex', points: 100 }
+      { x: 38, y: 74, color: 'gold', shape: 'diamond', points: 100 },
+      { x: 48, y: 38, color: 'purple', shape: 'shard', points: 150 },
+      { x: 76, y: 24, color: 'cyan', shape: 'hex', points: 100 }
     ],
     3: [
-      { x: 50, y: 52, color: 'green', shape: 'hex', points: 100 },
-      { x: 16, y: 86, color: 'pink', shape: 'shard', points: 150 },
-      { x: 84, y: 86, color: 'gold', shape: 'diamond', points: 200 }
+      { x: 34, y: 24, color: 'green', shape: 'hex', points: 100 },
+      { x: 80, y: 40, color: 'pink', shape: 'shard', points: 150 },
+      { x: 46, y: 56, color: 'gold', shape: 'diamond', points: 200 }
     ],
     4: [
-      { x: 14, y: 84, color: 'cyan', shape: 'diamond', points: 100 },
-      { x: 48, y: 52, color: 'purple', shape: 'hex', points: 150 },
-      { x: 88, y: 22, color: 'pink', shape: 'shard', points: 200 }
+      { x: 50, y: 39, color: 'cyan', shape: 'diamond', points: 100 },
+      { x: 84, y: 65, color: 'purple', shape: 'hex', points: 150 },
+      { x: 38, y: 82, color: 'pink', shape: 'shard', points: 200 }
     ],
     5: [
-      { x: 14, y: 34, color: 'gold', shape: 'hex', points: 100 },
-      { x: 38, y: 64, color: 'green', shape: 'diamond', points: 150 },
-      { x: 66, y: 26, color: 'cyan', shape: 'shard', points: 150 },
-      { x: 88, y: 86, color: 'pink', shape: 'hex', points: 200 }
+      { x: 32, y: 52, color: 'gold', shape: 'hex', points: 100 },
+      { x: 50, y: 22, color: 'green', shape: 'diamond', points: 150 },
+      { x: 74, y: 60, color: 'cyan', shape: 'shard', points: 150 },
+      { x: 52, y: 78, color: 'pink', shape: 'hex', points: 200 }
     ],
     6: [
-      { x: 14, y: 56, color: 'pink', shape: 'shard', points: 100 },
-      { x: 36, y: 20, color: 'gold', shape: 'diamond', points: 150 },
-      { x: 88, y: 62, color: 'purple', shape: 'hex', points: 200 },
-      { x: 50, y: 86, color: 'green', shape: 'shard', points: 200 }
+      { x: 26, y: 24, color: 'pink', shape: 'shard', points: 100 },
+      { x: 38, y: 62, color: 'gold', shape: 'diamond', points: 150 },
+      { x: 58, y: 76, color: 'purple', shape: 'hex', points: 200 },
+      { x: 78, y: 26, color: 'green', shape: 'shard', points: 200 }
     ],
     7: [
-      { x: 12, y: 26, color: 'cyan', shape: 'diamond', points: 150 },
-      { x: 32, y: 88, color: 'gold', shape: 'hex', points: 200 },
-      { x: 88, y: 86, color: 'purple', shape: 'shard', points: 200 },
-      { x: 50, y: 46, color: 'green', shape: 'diamond', points: 250 }
+      { x: 34, y: 78, color: 'cyan', shape: 'diamond', points: 150 },
+      { x: 84, y: 63, color: 'gold', shape: 'hex', points: 200 },
+      { x: 64, y: 48, color: 'purple', shape: 'shard', points: 200 },
+      { x: 50, y: 36, color: 'green', shape: 'diamond', points: 250 }
     ]
   };
   const levelAtmospheres = {
-    1: { subtitle: 'Collect 3 glowing crystals while steering clear of slow hazards.', challenge: 0.14 },
-    2: { subtitle: 'Navigate past the pulse ring and plasma orb to gather 3 crystals.', challenge: 0.28 },
-    3: { subtitle: 'Watch for warning flashes before the horizontal laser fires!', challenge: 0.42 },
-    4: { subtitle: 'Use Shift (or Dash) to zip cleanly between faster drifting hazards.', challenge: 0.56 },
-    5: { subtitle: 'Time your movement across dual staggered lasers to collect 4 crystals.', challenge: 0.70 },
-    6: { subtitle: 'Outmaneuver the rotating quantum beam to unlock the finale.', challenge: 0.86 },
-    7: { subtitle: 'Collect Resonance Crystals to strike the Hyperion Core and dodge its waves!', challenge: 1 }
+    1: { subtitle: 'Flip the parchment seal to Q+ and rotate Mirror A by 45° to focus drifting ions.', challenge: 0.14 },
+    2: { subtitle: 'Alternate twin quadrupole seals and time the fading marginalia ink blot.', challenge: 0.28 },
+    3: { subtitle: 'Steer drifting ions through the S-bend using Switch A & B 45° mirror panels.', challenge: 0.42 },
+    4: { subtitle: 'Channel vertical ion drift around the lower loop while dodging ink surges.', challenge: 0.56 },
+    5: { subtitle: 'Focus ions across a 3-seal spiral manifold and staggered fading ink zones.', challenge: 0.70 },
+    6: { subtitle: 'Master dual coupled mirror switches through the double-U quadrupole tube.', challenge: 0.86 },
+    7: { subtitle: 'Focus Resonance Ions up the final manifold to shatter the Hyperion Core!', challenge: 1 }
   };
   let tutorialStep = 0;
   const defaultSettings = {
@@ -216,7 +350,23 @@
     playerHalfH: 20,
     playerRadius: 12
   };
-  const playerMotion = { x: 0, y: 0, vx: 0, vy: 0, facingX: 0, facingY: -1, dashUntil: 0 };
+  const playerMotion = { x: 0, y: 0, vx: 0, vy: 0, facingX: 1, facingY: 0, dashUntil: 0 };
+  const chamberState = {
+    level: 1,
+    ionsFocused: 0,
+    ionsRequired: 2,
+    tubeRadiusPct: 14,
+    emitter: { x: 14, y: 28, dirX: 1, dirY: 0 },
+    collector: { x: 64, y: 80 },
+    tubeWaypoints: [],
+    quadrupoles: [],
+    switches: [],
+    mirrors: [],
+    inkZones: [],
+    ionTrail: [],
+    reemitTimer: 0,
+    activeSwitchIndex: 0
+  };
   const gameState = {
     level: 1,
     score: 0,
@@ -1019,155 +1169,213 @@
     return placed;
   }
 
+  function playFieldToggleSound(polarity = 1) {
+    const base = polarity > 0 ? 520 : 390;
+    const alt = polarity > 0 ? 780 : 540;
+    playToneSequence([[base, 0, 0.08, 0.16], [alt, 0.04, 0.11, 0.14]], 0.18, 'triangle');
+  }
+
+  function playMirrorRotateSound() {
+    playToneSequence([[640, 0, 0.07, 0.15], [880, 0.035, 0.09, 0.13]], 0.16, 'sine');
+  }
+
+  function playMirrorBounceSound() {
+    playToneSequence([[980, 0, 0.07, 0.16], [1460, 0.025, 0.11, 0.13]], 0.18, 'sine');
+  }
+
+  function playIonFocusSound() {
+    playToneSequence([[587.33, 0, 0.14, 0.2], [880, 0.05, 0.18, 0.18], [1174.66, 0.1, 0.24, 0.16]], 0.22, 'sine');
+  }
+
   function renderLevelObstacles(level) {
     const field = document.querySelector('#obstacle-field');
-    if (!field) return;
-    const layout = sanitizeObstaclePlacement(level, obstacleLayouts[level] || obstacleLayouts[1]);
+    if (field) field.replaceChildren();
     overlappingObstacles.clear();
     activeCollisions.clear();
     damagedObstacleContacts.clear();
     obstaclePreviousPositions = new WeakMap();
-    let laserIndex = 0;
-    field.replaceChildren(...layout.map((obstacle, index) => {
-      const element = document.createElement('span');
-      element.className = `arena-obstacle arena-obstacle--${obstacle.type}${obstacle.orientation ? ` laser-${obstacle.orientation}` : ''} obstacle-color--${obstacle.color}`;
-      element.dataset.obstacleId = `level-${level}-hazard-${index + 1}`;
-      element.dataset.obstacleType = obstacle.type;
-      if (obstacle.orientation) element.dataset.laserOrientation = obstacle.orientation;
-      element.dataset.baseX = String(obstacle.x);
-      element.dataset.baseY = String(obstacle.y);
-      const motionModes = obstacle.type === 'laser'
-        ? ['static']
-        : obstacle.type === 'orb'
-          ? ['diagonal', 'orbit', 'horizontal']
-          : obstacle.type === 'ring'
-            ? ['float', 'vertical']
-            : obstacle.type === 'barrier'
-              ? ['horizontal', 'vertical']
-              : obstacle.type === 'platform'
-                ? ['float', 'diagonal']
-                : ['diagonal', 'horizontal', 'vertical'];
-      element.dataset.motionMode = motionModes[(index + level - 1) % motionModes.length];
-      const difficulty = levelAtmospheres[level].challenge;
-      const amplitude = obstacle.type === 'laser' ? 0 : (1.1 + difficulty * 2.6 + (index % 2) * 0.25);
-      element.dataset.motionAmplitude = String(amplitude);
-      element.dataset.motionSpeed = String(0.00034 + difficulty * 0.00042 + (index % 3) * 0.00004);
-      element.dataset.motionPhase = String(index * 1.73 + level * 0.91);
-      if (obstacle.type === 'laser') {
-        const warningMs = Math.max(1450, 1950 - difficulty * 450);
-        const activeMs = 1150;
-        const cooldownMs = Math.max(1450, 2750 - difficulty * 1250);
-        element.dataset.laserWarningMs = String(warningMs);
-        element.dataset.laserActiveMs = String(activeMs);
-        element.dataset.laserCooldownMs = String(cooldownMs);
-        element.dataset.laserCycleStart = String(performance.now() + laserIndex * 1500);
-        laserIndex += 1;
-        element.dataset.laserState = 'warning';
-        element.classList.add('is-warning');
-      }
-      element.style.left = `${obstacle.x}%`;
-      element.style.top = `${obstacle.y}%`;
-      if (obstacle.angle) element.style.setProperty('--obstacle-angle', `${obstacle.angle}deg`);
-      const visual = document.createElement('span');
-      visual.className = 'arena-obstacle__visual';
-      visual.setAttribute('aria-hidden', 'true');
-      element.append(visual);
-      if (obstacle.type === 'laser') {
-        const warning = document.createElement('span');
-        warning.className = 'laser-warning-indicator';
-        warning.textContent = '⚠';
-        warning.setAttribute('aria-hidden', 'true');
-        element.append(warning);
-        const sparks = document.createElement('span');
-        sparks.className = 'laser-sparks';
-        sparks.setAttribute('aria-hidden', 'true');
-        element.append(sparks);
-      }
-      return element;
-    }));
-    cachedObstacles = [...field.children];
+    cachedObstacles = [];
+    initChamberForLevel(level);
     refreshArenaMetrics();
   }
 
-  function updateMovingObstacles(time) {
-    const platform = document.querySelector('.arena-platform');
-    if (!platform || cachedObstacles.length === 0) return;
-    const width = arenaMetrics.width || platform.clientWidth || 420;
-    const height = arenaMetrics.height || platform.clientHeight || 310;
-    const levelDifficulty = levelAtmospheres[gameState.level].challenge;
-    const motionTime = animationsEnabled ? time : 0;
+  function syncPhysicsControlBadges() {
+    const poleBtn = document.querySelector('#physics-pole-btn');
+    const poleState = document.querySelector('#physics-pole-state');
+    const mirrorState = document.querySelector('#physics-mirror-state');
+    const ionState = document.querySelector('#physics-ion-state');
+    const firstSeal = chamberState.quadrupoles[0];
+    const allPositive = chamberState.quadrupoles.every((q) => q.polarity > 0);
+    if (poleBtn) poleBtn.classList.toggle('is-alt', firstSeal ? firstSeal.polarity < 0 : false);
+    if (poleState) {
+      poleState.textContent = chamberState.quadrupoles.length > 1
+        ? chamberState.quadrupoles.map((q) => (q.polarity > 0 ? '+' : '-')).join('/')
+        : (allPositive ? 'Q+' : 'Q-');
+    }
+    if (mirrorState) {
+      const firstMirror = chamberState.mirrors[0];
+      mirrorState.textContent = firstMirror ? `${((firstMirror.angleDeg % 180) + 180) % 180}°` : '0°';
+    }
+    if (ionState) {
+      ionState.textContent = `${chamberState.ionsFocused} / ${chamberState.ionsRequired}`;
+    }
+  }
 
-    for (const obstacle of cachedObstacles) {
-      const baseX = Number(obstacle.dataset.baseX);
-      const baseY = Number(obstacle.dataset.baseY);
-      const amplitude = Number(obstacle.dataset.motionAmplitude);
-      const speed = Number(obstacle.dataset.motionSpeed) * (0.78 + levelDifficulty * 0.38);
-      const phase = Number(obstacle.dataset.motionPhase);
-      const angle = motionTime * speed + phase;
-      const mode = obstacle.dataset.motionMode;
-      let offsetX = 0;
-      let offsetY = 0;
+  function initChamberForLevel(level) {
+    const tpl = chamberLayouts[level] || chamberLayouts[1];
+    window.clearTimeout(chamberState.reemitTimer);
+    chamberState.level = level;
+    chamberState.ionsFocused = 0;
+    chamberState.ionsRequired = tpl.ionsRequired || 2;
+    chamberState.tubeRadiusPct = tpl.tubeRadiusPct || 13;
+    chamberState.emitter = { ...tpl.emitter };
+    chamberState.collector = { ...tpl.collector };
+    chamberState.tubeWaypoints = tpl.tubeWaypoints.map((pt) => ({ ...pt }));
+    chamberState.quadrupoles = tpl.quadrupoles.map((q) => ({ ...q }));
+    chamberState.switches = tpl.switches.map((s) => ({ ...s, mirrorIds: [...s.mirrorIds], toggledCount: 0 }));
+    chamberState.mirrors = tpl.mirrors.map((m) => ({
+      ...m,
+      visualAngleDeg: m.angleDeg,
+      targetVisualAngleDeg: m.angleDeg,
+      cooldownUntil: 0
+    }));
+    chamberState.inkZones = tpl.inkZones.map((ink) => ({ ...ink, currentAlpha: 0.5 }));
+    chamberState.ionTrail = [];
+    chamberState.activeSwitchIndex = 0;
+    emitNewIon(false);
+    syncPhysicsControlBadges();
+  }
 
-      if (mode === 'static' || amplitude === 0) {
-        offsetX = 0;
-        offsetY = 0;
-      } else if (mode === 'horizontal') offsetX = Math.sin(angle) * amplitude;
-      else if (mode === 'vertical') offsetY = Math.sin(angle) * amplitude;
-      else if (mode === 'orbit' || mode === 'diagonal') {
-        offsetX = Math.cos(angle) * amplitude;
-        offsetY = Math.sin(angle * (mode === 'orbit' ? 1 : 0.72)) * amplitude * 0.72;
+  function emitNewIon(playTone = false) {
+    const { platform } = getMovementElements();
+    const width = arenaMetrics.width || platform?.clientWidth || 420;
+    const height = arenaMetrics.height || platform?.clientHeight || 310;
+    const speed0 = Math.max(118, Math.min(220, Math.min(width, height) * 0.34));
+    playerMotion.x = (chamberState.emitter.x / 100) * width;
+    playerMotion.y = (chamberState.emitter.y / 100) * height;
+    playerMotion.vx = (chamberState.emitter.dirX || 1) * speed0;
+    playerMotion.vy = (chamberState.emitter.dirY || 0) * speed0;
+    playerMotion.facingX = chamberState.emitter.dirX || 1;
+    playerMotion.facingY = chamberState.emitter.dirY || 0;
+    chamberState.ionTrail = [];
+    clampPlayerPosition();
+    if (playTone) playSoundEffect();
+  }
+
+  function alternateQuadrupole(sealId = null) {
+    if (gameOver || isPaused) return null;
+    const targets = sealId
+      ? chamberState.quadrupoles.filter((q) => q.id === sealId)
+      : chamberState.quadrupoles;
+    if (targets.length === 0) return null;
+    for (const q of targets) q.polarity = q.polarity > 0 ? -1 : 1;
+    playFieldToggleSound(targets[0].polarity);
+    syncPhysicsControlBadges();
+    renderPhysicsChamber(worldMotionClock);
+    return targets.map((q) => q.polarity);
+  }
+
+  function toggleMirrorSwitch(switchId = null) {
+    if (gameOver || isPaused) return null;
+    const targets = switchId
+      ? chamberState.switches.filter((s) => s.id === switchId)
+      : chamberState.switches;
+    if (targets.length === 0) return null;
+    const updatedAngles = [];
+    for (const sw of targets) {
+      sw.toggledCount += 1;
+      for (const mirrorId of sw.mirrorIds) {
+        const m = chamberState.mirrors.find((item) => item.id === mirrorId);
+        if (m) {
+          m.angleDeg = (m.angleDeg + 45) % 180;
+          m.targetVisualAngleDeg += 45;
+          updatedAngles.push(m.angleDeg);
+        }
+      }
+    }
+    playMirrorRotateSound();
+    syncPhysicsControlBadges();
+    renderPhysicsChamber(worldMotionClock);
+    return updatedAngles;
+  }
+
+  function computeQuadrupoleAcceleration(xPx, yPx, width, height, seals) {
+    let ax = 0;
+    let ay = 0;
+    const influenceRadius = Math.min(width, height) * 0.25;
+    const radiusSq = influenceRadius * influenceRadius;
+    for (const seal of seals) {
+      const qx = (seal.x / 100) * width;
+      const qy = (seal.y / 100) * height;
+      const dx = xPx - qx;
+      const dy = yPx - qy;
+      const distSq = dx * dx + dy * dy;
+      if (distSq >= radiusSq) continue;
+      const rad = ((seal.axisDeg || 0) * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      const u = dx * cos + dy * sin;
+      const v = -dx * sin + dy * cos;
+      const falloff = 1 - (distSq / radiusSq);
+      const strength = seal.strength || 1;
+      let au = 0;
+      let av = 0;
+      if (seal.polarity > 0) {
+        // Focusing quadrupole lens: pulls perpendicular offset v toward center axis, sustains drift along +u
+        av = -strength * 6.4 * v * falloff;
+        au = strength * 82 * falloff;
       } else {
-        offsetX = Math.sin(angle * 0.62) * amplitude * 0.65;
-        offsetY = Math.cos(angle) * amplitude;
+        // Defocusing saddle polarity: pushes off-axis away from tube centerline & opposes longitudinal flow
+        const signV = v === 0 ? 1 : Math.sign(v);
+        av = strength * (5.2 * v + signV * 58) * falloff;
+        au = -strength * 42 * falloff;
       }
+      ax += au * cos - av * sin;
+      ay += au * sin + av * cos;
+    }
+    return { ax, ay };
+  }
 
-      const x = Math.min(93, Math.max(7, baseX + offsetX));
-      const y = Math.min(91, Math.max(9, baseY + offsetY));
-      const xPx = (x / 100) * width;
-      const yPx = (y / 100) * height;
-      obstacle.style.left = `${x}%`;
-      obstacle.style.top = `${y}%`;
-      obstacle._xPx = xPx;
-      obstacle._yPx = yPx;
-      obstacle.dataset.currentX = String(xPx);
-      obstacle.dataset.currentY = String(yPx);
+  function distancePointToSegment(px, py, ax, ay, bx, by) {
+    const abx = bx - ax;
+    const aby = by - ay;
+    const lenSq = abx * abx + aby * aby;
+    const t = lenSq > 0.0001 ? Math.max(0, Math.min(1, ((px - ax) * abx + (py - ay) * aby) / lenSq)) : 0;
+    const cx = ax + abx * t;
+    const cy = ay + aby * t;
+    return { dist: Math.hypot(px - cx, py - cy), cx, cy };
+  }
 
-      if (obstacle.dataset.obstacleType === 'laser') {
-        const warningMs = Number(obstacle.dataset.laserWarningMs);
-        const activeMs = Number(obstacle.dataset.laserActiveMs);
-        const cooldownMs = Number(obstacle.dataset.laserCooldownMs);
-        const cycleMs = warningMs + activeMs + cooldownMs;
-        const elapsed = time - Number(obstacle.dataset.laserCycleStart);
-        const cyclePosition = elapsed < 0 ? 0 : elapsed % cycleMs;
-        let state = 'warning';
-        let phaseProgress = 0;
+  function minDistanceToTube(px, py, width, height) {
+    const pts = chamberState.tubeWaypoints;
+    let best = { dist: Infinity, cx: px, cy: py };
+    for (let i = 0; i < pts.length - 1; i += 1) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      const res = distancePointToSegment(
+        px,
+        py,
+        (a.x / 100) * width,
+        (a.y / 100) * height,
+        (b.x / 100) * width,
+        (b.y / 100) * height
+      );
+      if (res.dist < best.dist) best = res;
+    }
+    return best;
+  }
 
-        if (cyclePosition < warningMs) {
-          phaseProgress = cyclePosition / warningMs;
-        } else if (cyclePosition < warningMs + activeMs) {
-          state = 'active';
-          phaseProgress = (cyclePosition - warningMs) / activeMs;
-        } else {
-          state = 'cooling';
-          phaseProgress = (cyclePosition - warningMs - activeMs) / cooldownMs;
-        }
-
-        obstacle.dataset.laserState = state;
-        obstacle._laserState = state;
-        obstacle.style.setProperty('--laser-phase-progress', String(phaseProgress));
-        obstacle.classList.toggle('is-warning', state === 'warning');
-        obstacle.classList.toggle('is-active', state === 'active');
-        obstacle.classList.toggle('is-cooling', state === 'cooling');
-
-        let laserAngle = obstacle.dataset.laserOrientation === 'vertical' ? 90 : 0;
-        if (obstacle.dataset.laserOrientation === 'rotating') {
-          if (state === 'warning') laserAngle = -38 + phaseProgress * 76;
-          else if (state === 'active') laserAngle = 38;
-          else laserAngle = 38 - phaseProgress * 76;
-        }
-        obstacle._laserAngle = laserAngle;
-        obstacle.style.setProperty('--laser-angle', `${laserAngle}deg`);
+  function updateMovingObstacles() {
+    // Smoothly animate mirror panel rotations toward their 45° targets and pulse fading marginalia ink.
+    for (const mirror of chamberState.mirrors) {
+      mirror.visualAngleDeg += (mirror.targetVisualAngleDeg - mirror.visualAngleDeg) * 0.28;
+      if (Math.abs(mirror.targetVisualAngleDeg - mirror.visualAngleDeg) < 0.15) {
+        mirror.visualAngleDeg = mirror.targetVisualAngleDeg;
       }
+    }
+    const clockSec = (animationsEnabled ? worldMotionClock : 0) * 0.001;
+    for (const ink of chamberState.inkZones) {
+      ink.currentAlpha = 0.52 + 0.44 * Math.sin(clockSec * (ink.speed || 1.8) + (ink.phase || 0));
     }
   }
 
@@ -2422,6 +2630,18 @@
     pauseGame,
     resumeGame,
     isPaused: () => isPaused,
+    alternateQuadrupole,
+    toggleMirrorSwitch,
+    emitIon: () => emitNewIon(true),
+    getPhysicsState: () => ({
+      level: chamberState.level,
+      ionsFocused: chamberState.ionsFocused,
+      ionsRequired: chamberState.ionsRequired,
+      ion: { x: playerMotion.x, y: playerMotion.y, vx: playerMotion.vx, vy: playerMotion.vy },
+      quadrupoles: chamberState.quadrupoles.map((q) => ({ id: q.id, polarity: q.polarity, x: q.x, y: q.y })),
+      mirrors: chamberState.mirrors.map((m) => ({ id: m.id, angleDeg: m.angleDeg, switchId: m.switchId })),
+      inkZones: chamberState.inkZones.map((ink) => ({ id: ink.id, currentAlpha: ink.currentAlpha }))
+    }),
     getProgress: () => ({
       ...progressData,
       completedLevels: [...progressData.completedLevels],
@@ -2619,6 +2839,300 @@
     if (knob) knob.style.transform = 'translate3d(0, 0, 0)';
   }
 
+  function computePredictedTrajectory(width, height, maxSteps = 55) {
+    const pts = [];
+    let px = playerMotion.x;
+    let py = playerMotion.y;
+    let pvx = playerMotion.vx;
+    let pvy = playerMotion.vy;
+    if (Math.hypot(pvx, pvy) < 20) {
+      const speed0 = Math.max(118, Math.min(220, Math.min(width, height) * 0.34));
+      pvx = (chamberState.emitter.dirX || 1) * speed0;
+      pvy = (chamberState.emitter.dirY || 0) * speed0;
+    }
+    const simDt = 0.025;
+    const mirrorHalfLen = Math.min(width, height) * 0.085;
+    let lastMirrorId = '';
+    for (let step = 0; step < maxSteps; step += 1) {
+      pts.push({ x: px, y: py });
+      const { ax, ay } = computeQuadrupoleAcceleration(px, py, width, height, chamberState.quadrupoles);
+      pvx += ax * simDt;
+      pvy += ay * simDt;
+      const spd = Math.hypot(pvx, pvy);
+      const maxSimSpeed = Math.min(width, height) * 0.55;
+      if (spd > maxSimSpeed) {
+        pvx = (pvx / spd) * maxSimSpeed;
+        pvy = (pvy / spd) * maxSimSpeed;
+      }
+      px += pvx * simDt;
+      py += pvy * simDt;
+      for (const m of chamberState.mirrors) {
+        if (m.id === lastMirrorId) continue;
+        const mx = (m.x / 100) * width;
+        const my = (m.y / 100) * height;
+        const rad = (m.angleDeg * Math.PI) / 180;
+        const tx = Math.cos(rad);
+        const ty = Math.sin(rad);
+        const hit = distancePointToSegment(px, py, mx - tx * mirrorHalfLen, my - ty * mirrorHalfLen, mx + tx * mirrorHalfLen, my + ty * mirrorHalfLen);
+        if (hit.dist <= 11) {
+          const nx = -ty;
+          const ny = tx;
+          const dot = pvx * nx + pvy * ny;
+          pvx = pvx - 2 * dot * nx;
+          pvy = pvy - 2 * dot * ny;
+          lastMirrorId = m.id;
+          break;
+        }
+      }
+      if (px < 8 || px > width - 8 || py < 8 || py > height - 8) break;
+    }
+    return pts;
+  }
+
+  function renderPhysicsChamber(worldClock = 0) {
+    const physCanvas = document.querySelector('#physics-canvas');
+    const ctx = physCanvas?.getContext?.('2d');
+    if (!physCanvas || !ctx) return;
+    const width = arenaMetrics.width || physCanvas.clientWidth || 420;
+    const height = arenaMetrics.height || physCanvas.clientHeight || 310;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.round(width * dpr);
+    const targetH = Math.round(height * dpr);
+    if (physCanvas.width !== targetW || physCanvas.height !== targetH) {
+      physCanvas.width = targetW;
+      physCanvas.height = targetH;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    const minDim = Math.min(width, height);
+    const tubeR = (chamberState.tubeRadiusPct / 100) * minDim;
+    const wps = chamberState.tubeWaypoints;
+
+    // 1. Winding Illuminated Manuscript Glass Tube
+    if (wps.length >= 2) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      wps.forEach((p, idx) => {
+        const px = (p.x / 100) * width;
+        const py = (p.y / 100) * height;
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      // Outer parchment gold halo border
+      ctx.strokeStyle = 'rgba(255, 212, 128, 0.26)';
+      ctx.lineWidth = tubeR * 2 + 6;
+      ctx.stroke();
+      // Glass corridor interior
+      ctx.strokeStyle = 'rgba(10, 20, 46, 0.84)';
+      ctx.lineWidth = tubeR * 2;
+      ctx.stroke();
+      // Crisp cyan inner guide border
+      ctx.strokeStyle = 'rgba(81, 228, 242, 0.34)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 2. Fading Marginalia Ink Blotches
+    for (const ink of chamberState.inkZones) {
+      const ix = (ink.x / 100) * width;
+      const iy = (ink.y / 100) * height;
+      const ir = (ink.radiusPct / 100) * minDim;
+      const active = ink.currentAlpha >= 0.48;
+      ctx.save();
+      const grad = ctx.createRadialGradient(ix, iy, ir * 0.15, ix, iy, ir);
+      grad.addColorStop(0, active ? `rgba(175, 28, 86, ${(ink.currentAlpha * 0.92).toFixed(2)})` : `rgba(110, 74, 130, ${(ink.currentAlpha * 0.42).toFixed(2)})`);
+      grad.addColorStop(0.75, active ? `rgba(68, 12, 42, ${(ink.currentAlpha * 0.85).toFixed(2)})` : `rgba(54, 30, 68, ${(ink.currentAlpha * 0.25).toFixed(2)})`);
+      grad.addColorStop(1, 'rgba(30, 8, 22, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(ix, iy, ir, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = active ? `rgba(255, 92, 148, ${ink.currentAlpha.toFixed(2)})` : 'rgba(180, 145, 210, 0.28)';
+      ctx.lineWidth = active ? 1.8 : 1;
+      ctx.beginPath();
+      ctx.arc(ix, iy, ir * 0.88, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = active ? 'rgba(255, 198, 220, 0.92)' : 'rgba(195, 232, 245, 0.58)';
+      ctx.font = '600 9px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(active ? 'INK!' : 'FADING', ix, iy + 3);
+      ctx.restore();
+    }
+
+    // 3. Parchment-Seal Quadrupole Mechanisms (4 poles + electric field contours)
+    for (const seal of chamberState.quadrupoles) {
+      const qx = (seal.x / 100) * width;
+      const qy = (seal.y / 100) * height;
+      const rSeal = Math.max(24, minDim * 0.088);
+      const isPos = seal.polarity > 0;
+      const primaryColor = isPos ? '81, 228, 242' : '255, 118, 196';
+      ctx.save();
+      // Influence aura
+      ctx.strokeStyle = `rgba(${primaryColor}, 0.22)`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(qx, qy, minDim * 0.19, 0, Math.PI * 2);
+      ctx.stroke();
+      // Parchment gold outer seal ring
+      ctx.strokeStyle = 'rgba(255, 214, 128, 0.72)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(qx, qy, rSeal, 0, Math.PI * 2);
+      ctx.stroke();
+      // 4 Electric Poles around the seal
+      const baseRad = ((seal.axisDeg || 0) * Math.PI) / 180;
+      for (let p = 0; p < 4; p += 1) {
+        const ang = baseRad + (p * Math.PI) / 2;
+        const px = qx + Math.cos(ang) * rSeal;
+        const py = qy + Math.sin(ang) * rSeal;
+        const polePlus = isPos ? p % 2 === 0 : p % 2 === 1;
+        ctx.fillStyle = polePlus ? '#51e4f2' : '#ff74c4';
+        ctx.beginPath();
+        ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      // Focusing direction arrows along local axis
+      ctx.strokeStyle = `rgba(${primaryColor}, 0.85)`;
+      ctx.lineWidth = 1.6;
+      const axisAngle = isPos ? baseRad : baseRad + Math.PI / 2;
+      const axX = Math.cos(axisAngle) * (rSeal * 0.52);
+      const axY = Math.sin(axisAngle) * (rSeal * 0.52);
+      ctx.beginPath();
+      ctx.moveTo(qx - axX, qy - axY);
+      ctx.lineTo(qx + axX, qy + axY);
+      ctx.stroke();
+      ctx.fillStyle = isPos ? '#d4ffff' : '#ffd2ef';
+      ctx.font = '700 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(isPos ? 'Q+' : 'Q-', qx, qy + 3.5);
+      ctx.restore();
+    }
+
+    // 4. Mirror Switches & Tether Lines
+    for (const sw of chamberState.switches) {
+      const sx = (sw.x / 100) * width;
+      const sy = (sw.y / 100) * height;
+      for (const mid of sw.mirrorIds) {
+        const m = chamberState.mirrors.find((item) => item.id === mid);
+        if (!m) continue;
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(255, 214, 128, 0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo((m.x / 100) * width, (m.y / 100) * height);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.fillStyle = 'rgba(18, 28, 56, 0.94)';
+      ctx.strokeStyle = '#ffd670';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffe9a8';
+      ctx.font = '700 8px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('45°', sx, sy + 3);
+      ctx.restore();
+    }
+
+    // 5. 45-Degree Rotating Mirror Panels
+    const mirrorHalf = Math.min(width, height) * 0.085;
+    for (const m of chamberState.mirrors) {
+      const mx = (m.x / 100) * width;
+      const my = (m.y / 100) * height;
+      const rad = (m.visualAngleDeg * Math.PI) / 180;
+      const tx = Math.cos(rad) * mirrorHalf;
+      const ty = Math.sin(rad) * mirrorHalf;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(81, 228, 242, 0.45)';
+      ctx.lineWidth = 8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(mx - tx, my - ty);
+      ctx.lineTo(mx + tx, my + ty);
+      ctx.stroke();
+      ctx.strokeStyle = '#effcff';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = '#ffd670';
+      ctx.beginPath();
+      ctx.arc(mx, my, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 6. Emitter & Illuminated Target Collector Seal
+    const ex = (chamberState.emitter.x / 100) * width;
+    const ey = (chamberState.emitter.y / 100) * height;
+    const cx = (chamberState.collector.x / 100) * width;
+    const cy = (chamberState.collector.y / 100) * height;
+    ctx.save();
+    ctx.strokeStyle = '#51e4f2';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(ex, ey, 14, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(81, 228, 242, 0.22)';
+    ctx.fill();
+    // Collector vortex
+    const pulseR = 17 + Math.sin(worldClock * 0.005) * 2.5;
+    ctx.strokeStyle = '#6effc8';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, pulseR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(110, 255, 200, 0.25)';
+    ctx.fill();
+    ctx.fillStyle = '#dcffef';
+    ctx.font = '700 8px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('GOAL', cx, cy + 3);
+    ctx.restore();
+
+    // 7. Live Predicted Trajectory Spline & Active Ion Trail
+    const predPts = computePredictedTrajectory(width, height);
+    if (predPts.length > 2) {
+      ctx.save();
+      ctx.setLineDash([4, 6]);
+      ctx.strokeStyle = 'rgba(255, 226, 140, 0.42)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      predPts.forEach((pt, i) => {
+        if (i === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (chamberState.ionTrail.length > 1) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(81, 228, 242, 0.72)';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      chamberState.ionTrail.forEach((pt, i) => {
+        if (i === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   function startPlayerMovement() {
     const { platform, player } = getMovementElements();
     if (!platform || !player) return;
@@ -2626,31 +3140,16 @@
     movementKeys.clear();
     resetTouchJoystick();
     refreshArenaMetrics();
-    playerMotion.x = (arenaMetrics.width || platform.clientWidth) * 0.5;
-    playerMotion.y = (arenaMetrics.height || platform.clientHeight) * (gameState.level === TOTAL_LEVELS ? 0.76 : 0.31);
-    playerMotion.vx = 0;
-    playerMotion.vy = 0;
-    playerMotion.facingX = 0;
-    playerMotion.facingY = -1;
+    emitNewIon(false);
     playerMotion.dashUntil = 0;
     dashReadyAt = 0;
     lastDashLabel = '';
     movementLastTime = 0;
     player.classList.remove('is-moving', 'is-dashing');
-    let laserIndex = 0;
-    cachedObstacles.forEach((laser) => {
-      if (laser.dataset.obstacleType !== 'laser') return;
-      laser.dataset.laserCycleStart = String(worldMotionClock + laserIndex * 1500);
-      laser.dataset.laserState = 'warning';
-      laser._laserState = 'warning';
-      laser.classList.remove('is-active', 'is-cooling');
-      laser.classList.add('is-warning');
-      laserIndex += 1;
-    });
-    updateMovingObstacles(worldMotionClock);
+    updateMovingObstacles();
     clampPlayerPosition();
-    checkObstacleCollisions();
     checkCrystalCollections();
+    renderPhysicsChamber(worldMotionClock);
     movementFrame = window.requestAnimationFrame(updatePlayerMovement);
   }
 
@@ -2703,47 +3202,166 @@
     const motionScale = slowMotion ? 0.34 : 1;
     const dt = realDt * motionScale;
     worldMotionClock += realDt * 1000 * motionScale;
+    const width = arenaMetrics.width || platform?.clientWidth || 420;
+    const height = arenaMetrics.height || platform?.clientHeight || 310;
+    const minDim = Math.min(width, height);
     const previousPlayerX = playerMotion.x;
     const previousPlayerY = playerMotion.y;
     const baseSpeed = getBaseMoveSpeed();
     updateMovingObstacles(worldMotionClock);
+
     let inputX = Number(movementKeys.has('ArrowRight') || movementKeys.has('KeyD')) - Number(movementKeys.has('ArrowLeft') || movementKeys.has('KeyA')) + touchInput.x;
     let inputY = Number(movementKeys.has('ArrowDown') || movementKeys.has('KeyS')) - Number(movementKeys.has('ArrowUp') || movementKeys.has('KeyW')) + touchInput.y;
     const inputLength = Math.hypot(inputX, inputY);
-    if (inputLength > 0.06) {
-      if (inputLength > 1) {
-        inputX /= inputLength;
-        inputY /= inputLength;
-      }
-      const norm = Math.hypot(inputX, inputY) || 1;
-      playerMotion.facingX = inputX / norm;
-      playerMotion.facingY = inputY / norm;
-      const acceleration = baseSpeed * 6.0;
-      playerMotion.vx += inputX * acceleration * dt;
-      playerMotion.vy += inputY * acceleration * dt;
-    } else {
-      const drag = Math.exp(-10.5 * dt);
-      playerMotion.vx *= drag;
-      playerMotion.vy *= drag;
+    if (inputLength > 1) {
+      inputX /= inputLength;
+      inputY /= inputLength;
     }
 
     const isDashing = time < playerMotion.dashUntil || performance.now() < playerMotion.dashUntil;
-    const maxSpeed = isDashing ? baseSpeed * 2.25 : baseSpeed;
-    const speed = Math.hypot(playerMotion.vx, playerMotion.vy);
-    if (speed > maxSpeed) {
-      playerMotion.vx = (playerMotion.vx / speed) * maxSpeed;
-      playerMotion.vy = (playerMotion.vy / speed) * maxSpeed;
+    const subSteps = 3;
+    const subDt = dt / subSteps;
+    const mirrorHalf = minDim * 0.085;
+    const ionRadius = arenaMetrics.playerRadius || 12;
+
+    for (let step = 0; step < subSteps; step += 1) {
+      const { ax: qax, ay: qay } = computeQuadrupoleAcceleration(playerMotion.x, playerMotion.y, width, height, chamberState.quadrupoles);
+      let ax = qax;
+      let ay = qay;
+      if (inputLength > 0.06) {
+        const nudgeAccel = baseSpeed * 5.2;
+        ax += inputX * nudgeAccel;
+        ay += inputY * nudgeAccel;
+      }
+      playerMotion.vx += ax * subDt;
+      playerMotion.vy += ay * subDt;
+
+      // Subtle space damping to stabilize long drift paths
+      const damp = Math.exp((inputLength > 0.06 ? -1.4 : -0.18) * subDt);
+      playerMotion.vx *= damp;
+      playerMotion.vy *= damp;
+
+      const maxSpeed = isDashing ? baseSpeed * 2.25 : baseSpeed;
+      const spd = Math.hypot(playerMotion.vx, playerMotion.vy);
+      if (spd > maxSpeed) {
+        playerMotion.vx = (playerMotion.vx / spd) * maxSpeed;
+        playerMotion.vy = (playerMotion.vy / spd) * maxSpeed;
+      }
+
+      playerMotion.x += playerMotion.vx * subDt;
+      playerMotion.y += playerMotion.vy * subDt;
+
+      // Smooth Mirror Panel 45-degree specular reflection
+      for (const m of chamberState.mirrors) {
+        if (worldMotionClock < m.cooldownUntil) continue;
+        const mx = (m.x / 100) * width;
+        const my = (m.y / 100) * height;
+        const rad = (m.angleDeg * Math.PI) / 180;
+        const tx = Math.cos(rad);
+        const ty = Math.sin(rad);
+        const hit = distancePointToSegment(
+          playerMotion.x,
+          playerMotion.y,
+          mx - tx * mirrorHalf,
+          my - ty * mirrorHalf,
+          mx + tx * mirrorHalf,
+          my + ty * mirrorHalf
+        );
+        if (hit.dist <= ionRadius + 4) {
+          const nx = -ty;
+          const ny = tx;
+          const dot = playerMotion.vx * nx + playerMotion.vy * ny;
+          playerMotion.vx = playerMotion.vx - 2 * dot * nx;
+          playerMotion.vy = playerMotion.vy - 2 * dot * ny;
+          const postSpeed = Math.hypot(playerMotion.vx, playerMotion.vy);
+          const minBounceSpeed = Math.max(125, minDim * 0.34);
+          if (postSpeed > 1 && postSpeed < minBounceSpeed) {
+            playerMotion.vx = (playerMotion.vx / postSpeed) * minBounceSpeed;
+            playerMotion.vy = (playerMotion.vy / postSpeed) * minBounceSpeed;
+          }
+          const pushSign = dot >= 0 ? -1 : 1;
+          playerMotion.x += nx * pushSign * 6;
+          playerMotion.y += ny * pushSign * 6;
+          m.cooldownUntil = worldMotionClock + 120;
+          playMirrorBounceSound();
+          spawnRainbowBurst(hit.cx, hit.cy, 0);
+        }
+      }
     }
 
-    playerMotion.x += playerMotion.vx * dt;
-    playerMotion.y += playerMotion.vy * dt;
+    const vLen = Math.hypot(playerMotion.vx, playerMotion.vy);
+    if (vLen > 8) {
+      playerMotion.facingX = playerMotion.vx / vLen;
+      playerMotion.facingY = playerMotion.vy / vLen;
+    }
+
     clampPlayerPosition();
-    checkObstacleCollisions(previousPlayerX, previousPlayerY);
+    chamberState.ionTrail.push({ x: playerMotion.x, y: playerMotion.y });
+    if (chamberState.ionTrail.length > 26) chamberState.ionTrail.shift();
+
+    // Check Collector Seal arrival (focuses ion -> fills Signal / damages Boss!)
+    const colX = (chamberState.collector.x / 100) * width;
+    const colY = (chamberState.collector.y / 100) * height;
+    if (!levelCompletionPlayed && Math.hypot(playerMotion.x - colX, playerMotion.y - colY) <= Math.max(20, minDim * 0.075)) {
+      chamberState.ionsFocused += 1;
+      awardScore(250);
+      playIonFocusSound();
+      spawnRainbowBurst(colX, colY, 250);
+      syncPhysicsControlBadges();
+      if (gameState.level === TOTAL_LEVELS && bossState.active && !bossState.defeated) {
+        const bossCenter = getBossCenterPx();
+        spawnBossStrikeBeam(colX, colY, bossCenter.x, bossCenter.y);
+        damageBoss(BOSS_CRYSTAL_DAMAGE * 2);
+      } else {
+        const targetProgress = Math.min(100, Math.round((chamberState.ionsFocused / Math.max(1, chamberState.ionsRequired)) * 100));
+        setProgress(targetProgress);
+      }
+      if (!levelCompletionPlayed && !gameOver) {
+        emitNewIon(false);
+      }
+    }
+
+    // Check Fading Marginalia Ink & Winding Tube Corridor boundary collisions
+    if (!isDashing && !lifeLossLocked && !levelCompletionPlayed) {
+      let hitHazard = null;
+      for (const ink of chamberState.inkZones) {
+        if (ink.currentAlpha < 0.48) continue;
+        const ix = (ink.x / 100) * width;
+        const iy = (ink.y / 100) * height;
+        const ir = (ink.radiusPct / 100) * minDim;
+        if (Math.hypot(playerMotion.x - ix, playerMotion.y - iy) <= ir * 0.85 + ionRadius * 0.45) {
+          hitHazard = { id: ink.id, type: 'orb', label: 'MARGINALIA INK', cx: ix, cy: iy };
+          break;
+        }
+      }
+      if (!hitHazard && inputLength <= 0.06 && chamberState.tubeWaypoints.length >= 2) {
+        const tubeDist = minDistanceToTube(playerMotion.x, playerMotion.y, width, height);
+        const tubeHalf = (chamberState.tubeRadiusPct / 100) * minDim;
+        if (tubeDist.dist > tubeHalf + ionRadius * 0.35) {
+          hitHazard = { id: 'tube-wall', type: 'barrier', label: 'TUBE WALL', cx: tubeDist.cx, cy: tubeDist.cy };
+        }
+      }
+      if (hitHazard) {
+        const rx = hitHazard.type === 'barrier' ? (hitHazard.cx - playerMotion.x) : (playerMotion.x - hitHazard.cx);
+        const ry = hitHazard.type === 'barrier' ? (hitHazard.cy - playerMotion.y) : (playerMotion.y - hitHazard.cy);
+        const rLen = Math.hypot(rx, ry) || 1;
+        playerMotion.vx = (rx / rLen) * 150;
+        playerMotion.vy = (ry / rLen) * 150;
+        if (loseLife('collision', { id: hitHazard.id, type: hitHazard.type })) {
+          showArenaFeedbackToast(`${hitHazard.label}! -1 ♥ (${gameState.lives} ${gameState.lives === 1 ? 'LIFE' : 'LIVES'} LEFT)`);
+          if (!gameOver && hitHazard.type === 'barrier') {
+            emitNewIon(false);
+          }
+        }
+      }
+    }
+
     checkCrystalCollections(previousPlayerX, previousPlayerY);
     if (gameState.level === TOTAL_LEVELS && bossState.active && !bossState.defeated) {
       updateBoss(dt, worldMotionClock, isDashing);
     }
 
+    renderPhysicsChamber(worldMotionClock);
     const moving = Math.hypot(playerMotion.vx, playerMotion.vy) > 24;
     player.classList.toggle('is-moving', moving);
     player.classList.toggle('is-dashing', isDashing);

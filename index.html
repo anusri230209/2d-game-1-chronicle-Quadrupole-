@@ -100,20 +100,20 @@
           <button class="back-button" type="button" data-action="back-menu"><span aria-hidden="true">←</span> MAIN MENU</button>
           <p class="eyebrow"><span class="eyebrow__line"></span>HOW TO PLAY <span class="tutorial-step-count" id="tutorial-step-count">01 / 04</span></p>
           <h2 class="screen-heading" id="tutorial-heading">HOW TO <span>PLAY</span></h2>
-          <p class="screen-subtitle" id="tutorial-subtitle">Learn the 4 core rules before entering the arena.</p>
+          <p class="screen-subtitle" id="tutorial-subtitle">Master the illuminated quadrupole chamber before your first run.</p>
           <div class="tutorial-progress" aria-label="Tutorial progress"><span id="tutorial-progress-bar"></span></div>
           <div class="tutorial-card" aria-live="polite" aria-atomic="true">
             <div class="tutorial-visual" id="tutorial-visual">
               <div class="demo-board demo-board--controls">
                 <span class="demo-player"></span><span class="demo-motion-arrow">➜</span>
                 <div class="demo-keys"><span>↑</span><span>W</span><span>←</span><span>A</span><span>↓</span><span>S</span><span>→</span><span>D</span></div>
-                <span class="demo-select">ARROW KEYS / WASD + SHIFT DASH</span>
+                <span class="demo-select">Q: 4-POLE FIELD · E: MIRROR 45° · WASD: NUDGE</span>
               </div>
             </div>
             <div class="tutorial-copy">
-              <span class="tutorial-kicker" id="tutorial-kicker">01 · CONTROLS</span>
-              <h3 id="tutorial-title">How to Move</h3>
-              <p id="tutorial-description">Use Arrow keys or W A S D to steer smoothly around the arena, or drag the on-screen touch joystick. Press Shift or tap DASH for a quick speed burst.</p>
+              <span class="tutorial-kicker" id="tutorial-kicker">01 · FOUR-POLE FIELDS</span>
+              <h3 id="tutorial-title">Alternate Quadrupole Fields</h3>
+              <p id="tutorial-description">Click any Parchment-Seal Quadrupole (or press Q) to alternate its four-pole electric field (+ / -), bending and focusing drifting ions cleanly through the winding manuscript tube.</p>
             </div>
           </div>
           <p class="tutorial-hint-demo" id="tutorial-hint-demo" hidden role="status" aria-live="polite">Hint preview: press H or pause anytime if you want a tactical clue.</p>
@@ -215,6 +215,7 @@
               <span class="platform-node platform-node--one"></span><span class="platform-node platform-node--two"></span><span class="platform-node platform-node--three"></span><span class="platform-node platform-node--four"></span>
               <span class="energy-wave energy-wave--one"></span><span class="energy-wave energy-wave--two"></span><span class="energy-wave energy-wave--three"></span>
               <div class="obstacle-field" id="obstacle-field" aria-hidden="true"></div>
+              <canvas class="physics-canvas" id="physics-canvas" aria-label="Interactive illuminated quadrupole chamber"></canvas>
               <div class="boss-attack-layer" id="boss-attack-layer" aria-hidden="true"></div>
               <div class="boss-entity" id="boss-entity" aria-hidden="true" hidden>
                 <span class="boss-warning-aura"></span>
@@ -240,8 +241,25 @@
                 <span class="player-silhouette"><i class="player-fin player-fin--left"></i><i class="player-fin player-fin--right"></i><i class="player-crest"></i><b class="player-core"><i></i></b><em class="player-core-glint"></em></span>
               </div>
               <span class="platform-floor-glow"></span>
-              <p class="arena-quick-tip" id="arena-quick-tip" hidden>Move: Arrow keys / WASD · Shift: Dash · Collect glowing crystals &amp; avoid hazards</p>
+              <p class="arena-quick-tip" id="arena-quick-tip" hidden>Click Seals (Q) to flip 4-pole fields · Click Switches (E) to rotate mirrors 45° · Avoid dark marginalia ink</p>
             </div>
+          </div>
+          <div class="physics-controls-bar" id="physics-controls-bar" aria-label="Quadrupole and mirror controls">
+            <button class="physics-ctrl-btn physics-ctrl-btn--pole" id="physics-pole-btn" type="button" data-action="toggle-poles" aria-label="Alternate four-pole quadrupole field">
+              <span class="physics-ctrl-icon" aria-hidden="true">✦</span>
+              <span class="physics-ctrl-label">4-POLE FIELD</span>
+              <strong class="physics-ctrl-badge" id="physics-pole-state">Q+</strong>
+            </button>
+            <button class="physics-ctrl-btn physics-ctrl-btn--mirror" id="physics-mirror-btn" type="button" data-action="toggle-mirrors" aria-label="Toggle switch to rotate mirrors 45 degrees">
+              <span class="physics-ctrl-icon" aria-hidden="true">◈</span>
+              <span class="physics-ctrl-label">MIRROR SWITCH</span>
+              <strong class="physics-ctrl-badge" id="physics-mirror-state">0°</strong>
+            </button>
+            <button class="physics-ctrl-btn physics-ctrl-btn--emit" id="physics-emit-btn" type="button" data-action="emit-ion" aria-label="Emit or re-focus ion pulse">
+              <span class="physics-ctrl-icon" aria-hidden="true">◎</span>
+              <span class="physics-ctrl-label">ION PULSE</span>
+              <strong class="physics-ctrl-badge" id="physics-ion-state">LIVE</strong>
+            </button>
           </div>
           <div class="touch-controls" id="touch-controls" aria-label="Touch controls for movement and dash">
             <div class="touch-joystick" id="touch-joystick" role="application" aria-label="Movement joystick: drag to steer">

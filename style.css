@@ -523,17 +523,89 @@ button, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-colo
   min-height: 240px;
   place-items: center;
   overflow: hidden;
-  border: 1px solid rgba(var(--arena-primary), .42);
+  border: 1px solid rgba(255, 212, 128, .34);
   border-radius: 10px;
   background:
-    radial-gradient(ellipse at 50% 50%, rgba(var(--arena-secondary), .14), rgba(6, 9, 24, .88) 72%),
-    linear-gradient(rgba(var(--arena-primary), .035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(var(--arena-primary), .035) 1px, transparent 1px);
+    radial-gradient(ellipse at 50% 50%, rgba(44, 34, 78, .22), rgba(7, 9, 22, .92) 74%),
+    linear-gradient(rgba(255, 212, 128, .035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 212, 128, .035) 1px, transparent 1px);
   background-size: 100% 100%, 46px 46px, 46px 46px;
-  box-shadow: inset 0 0 70px rgba(4, 8, 22, .85), inset 0 0 28px rgba(var(--arena-primary), .08), 0 0 28px rgba(var(--arena-secondary), .14);
+  box-shadow: inset 0 0 76px rgba(4, 6, 18, .88), inset 0 0 24px rgba(255, 206, 118, .09), 0 0 28px rgba(var(--arena-secondary), .14);
   perspective: 700px;
   contain: layout style;
   touch-action: none;
+}
+.arena-platform::before {
+  position: absolute;
+  inset: 7px;
+  border: 1px solid rgba(255, 212, 128, .15);
+  border-radius: 6px;
+  pointer-events: none;
+  content: '';
+}
+.physics-canvas {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  touch-action: none;
+}
+.physics-controls-bar {
+  position: relative;
+  z-index: 8;
+  display: grid;
+  width: min(100%, 660px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-self: center;
+  gap: 8px;
+}
+.physics-ctrl-btn {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 212, 128, .38);
+  border-radius: 5px;
+  background: linear-gradient(135deg, rgba(22, 20, 44, .9), rgba(11, 18, 38, .92));
+  color: #f4ead4;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .1em;
+  cursor: pointer;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.physics-ctrl-btn:hover {
+  transform: translateY(-1px);
+  border-color: #ffd883;
+  box-shadow: 0 0 16px rgba(255, 212, 128, .24);
+}
+.physics-ctrl-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.physics-ctrl-icon { color: #ffd475; font-size: 13px; }
+.physics-ctrl-btn--mirror .physics-ctrl-icon { color: var(--cyan); }
+.physics-ctrl-btn--emit .physics-ctrl-icon { color: #9effd8; }
+.physics-ctrl-badge {
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: rgba(255, 212, 128, .15);
+  color: #ffe29a;
+  font-size: 8px;
+  letter-spacing: .08em;
+}
+.physics-ctrl-btn--pole.is-alt .physics-ctrl-badge {
+  background: rgba(255, 91, 188, .2);
+  color: #ffb0e0;
+}
+.physics-ctrl-btn--mirror .physics-ctrl-badge {
+  background: rgba(81, 228, 242, .16);
+  color: #9df7ff;
+}
+.physics-ctrl-btn--emit .physics-ctrl-badge {
+  background: rgba(90, 255, 177, .16);
+  color: #9cffd4;
 }
 .arena-player { will-change: transform, left, top; }
 .boss-entity { will-change: transform, left, top; }
@@ -1893,6 +1965,9 @@ button, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-colo
   .hud-nav-btn { flex: 1; min-height: 36px; padding: 0 8px; font-size: 8px; }
   .hud-module { min-height: 36px; padding: 4px 6px; }
   .arena-quick-tip { display: none; }
+  .physics-controls-bar { gap: 4px; }
+  .physics-ctrl-btn { min-height: 36px; gap: 4px; padding: 4px 6px; font-size: 7px; }
+  .physics-ctrl-badge { padding: 1px 4px; font-size: 7px; }
   .pause-secondary-grid { grid-template-columns: 1fr; }
   .hud-level-number, .hud-score-value, .hud-hints-value { font-size: 13px; }
   .hud-hearts { gap: 3px; font-size: 12px; }
