@@ -234,6 +234,8 @@
   let levelTransitionTimer = 0;
   let levelAdvanceTimer = 0;
   let scoreCountFrame = 0;
+  let victoryFireworksTimer = 0;
+  let victoryExitTimer = 0;
   let dashReadyAt = 0;
   let lastDashLabel = '';
   let runScoreAtLevelStart = 0;
@@ -259,6 +261,7 @@
       bestScores: {},
       bestTotalScore: 0,
       levelStars: {},
+      levelCrystals: {},
       achievements: [],
       hasStarted: false
     };
@@ -294,6 +297,12 @@
       for (let lvl = 1; lvl <= TOTAL_LEVELS; lvl += 1) {
         const val = Math.floor(Number(raw.levelStars[String(lvl)]) || 0);
         if (val >= 1 && val <= 3 && base.completedLevels.includes(lvl)) base.levelStars[String(lvl)] = val;
+      }
+    }
+    if (raw.levelCrystals && typeof raw.levelCrystals === 'object') {
+      for (let lvl = 1; lvl <= TOTAL_LEVELS; lvl += 1) {
+        const val = Math.floor(Number(raw.levelCrystals[String(lvl)]) || 0);
+        if (val >= 0 && base.completedLevels.includes(lvl)) base.levelCrystals[String(lvl)] = val;
       }
     }
     const validBadgeIds = new Set(achievementCatalog.map((item) => item.id));
@@ -463,11 +472,11 @@
       playToneSequence([[520, 0, 0.07, 0.15], [780, 0.045, 0.085, 0.11]], 0.24);
       return;
     }
-    if (['confirm-setup', 'restart-game', 'start-game', 'new-game', 'continue-game', 'next-level', 'replay-level'].includes(action)) {
+    if (['confirm-setup', 'restart-game', 'start-game', 'new-game', 'continue-game', 'next-level', 'replay-level', 'play-again'].includes(action)) {
       playToneSequence([[392, 0, 0.11, 0.16], [587.33, 0.08, 0.13, 0.14], [783.99, 0.17, 0.2, 0.12]], 0.28);
       return;
     }
-    if (['back-menu', 'arena-setup', 'arena-menu', 'game-over-menu', 'tutorial-back'].includes(action)) {
+    if (['back-menu', 'arena-setup', 'arena-menu', 'game-over-menu', 'tutorial-back', 'victory-menu'].includes(action)) {
       playToneSequence([[460, 0, 0.08, 0.13], [320, 0.055, 0.11, 0.11]], 0.22);
       return;
     }
@@ -541,6 +550,17 @@
       [523.25, 0.28, 0.36, 0.16, 'sine'],
       [783.99, 0.44, 0.55, 0.15, 'sine']
     ], 0.32);
+  }
+
+  function playGrandVictoryFanfare() {
+    playToneSequence([
+      [392, 0, 0.22, 0.16, 'triangle'],
+      [493.88, 0.12, 0.22, 0.15, 'triangle'],
+      [587.33, 0.24, 0.24, 0.16, 'sine'],
+      [783.99, 0.36, 0.34, 0.18, 'sine'],
+      [987.77, 0.52, 0.38, 0.15, 'triangle'],
+      [1174.66, 0.7, 0.65, 0.16, 'sine']
+    ], 0.34);
   }
 
   function playLevelCompleteSound() {
@@ -1981,6 +2001,114 @@
     animateScoreCounter(totalScoreEl, totalRunScore);
   }
 
+  function spawnVictoryFirework() {
+    if (!animationsEnabled || !settings.particles || document.hidden) return;
+    const screen = document.querySelector('#grand-victory-screen');
+    const layer = document.querySelector('#victory-fireworks-layer');
+    if (!screen || screen.hidden || !layer) return;
+
+    const palette = ['#51e4f2', '#ffd46a', '#ff70d0', '#9e61ff', '#6dffbe'];
+    const color = palette[Math.floor(Math.random() * palette.length)];
+    const burst = document.createElement('span');
+    burst.className = 'firework-burst';
+    burst.style.left = `${12 + Math.random() * 76}%`;
+    burst.style.top = `${10 + Math.random() * 52}%`;
+    burst.style.setProperty('--fw-color', color);
+
+    const ring = document.createElement('i');
+    ring.className = 'firework-ring';
+    burst.append(ring);
+
+    const sparkCount = 12;
+    for (let i = 0; i < sparkCount; i += 1) {
+      const spark = document.createElement('i');
+      const angle = (Math.PI * 2 * i) / sparkCount + (Math.random() - 0.5) * 0.25;
+      const dist = 28 + Math.random() * 44;
+      spark.className = 'firework-spark';
+      spark.style.setProperty('--fx', `${Math.cos(angle) * dist}px`);
+      spark.style.setProperty('--fy', `${Math.sin(angle) * dist}px`);
+      burst.append(spark);
+    }
+
+    while (layer.children.length >= 6) layer.firstElementChild.remove();
+    layer.append(burst);
+    window.setTimeout(() => burst.remove(), 1050);
+  }
+
+  function stopVictoryFireworks() {
+    window.clearInterval(victoryFireworksTimer);
+    victoryFireworksTimer = 0;
+    const layer = document.querySelector('#victory-fireworks-layer');
+    if (layer) layer.replaceChildren();
+  }
+
+  function startVictoryFireworks() {
+    stopVictoryFireworks();
+    if (!animationsEnabled || !settings.particles) return;
+    spawnVictoryFirework();
+    window.setTimeout(spawnVictoryFirework, 260);
+    victoryFireworksTimer = window.setInterval(spawnVictoryFirework, 720);
+  }
+
+  function populateGrandVictoryScreen(summary) {
+    const screen = document.querySelector('#grand-victory-screen');
+    if (!screen) return;
+    screen.classList.remove('is-exiting');
+
+    const totalScoreEl = document.querySelector('#victory-total-score');
+    const newBestEl = document.querySelector('#victory-new-best');
+    const bestNoteEl = document.querySelector('#victory-best-note');
+    const crystalsTotalEl = document.querySelector('#victory-crystals-total');
+    const crystalsSubEl = document.querySelector('#victory-crystals-sub');
+    const levelsCountEl = document.querySelector('#victory-levels-count');
+    const starsTotalEl = document.querySelector('#victory-stars-total');
+    const levelsStripEl = document.querySelector('#victory-levels-strip');
+    const achievementsCountEl = document.querySelector('#victory-achievements-count');
+    const achievementsGridEl = document.querySelector('#victory-achievements-grid');
+
+    const totalCampaignCrystals = Object.values(progressData.levelCrystals).reduce((sum, n) => sum + (Number(n) || 0), 0);
+    const maxCampaignCrystals = 26;
+    const totalStars = Object.values(progressData.levelStars).reduce((sum, n) => sum + (Number(n) || 0), 0);
+
+    if (newBestEl) newBestEl.hidden = !summary.isNewCampaignBest;
+    if (bestNoteEl) bestNoteEl.textContent = `BEST RECORD: ${String(progressData.bestTotalScore).padStart(6, '0')}`;
+    if (crystalsTotalEl) crystalsTotalEl.textContent = `${totalCampaignCrystals} / ${maxCampaignCrystals}`;
+    if (crystalsSubEl) {
+      crystalsSubEl.textContent = totalCampaignCrystals >= maxCampaignCrystals
+        ? 'PERFECT HARVEST · ALL CRYSTALS COLLECTED'
+        : 'RESONANCE ENERGY HARVESTED';
+    }
+    if (levelsCountEl) levelsCountEl.textContent = `${progressData.completedLevels.length} / ${TOTAL_LEVELS}`;
+    if (starsTotalEl) starsTotalEl.textContent = `${totalStars} / ${TOTAL_LEVELS * 3} ★ EARNED`;
+
+    if (levelsStripEl) {
+      levelsStripEl.replaceChildren(...Array.from({ length: TOTAL_LEVELS }, (_, idx) => {
+        const lvl = idx + 1;
+        const stars = progressData.levelStars[String(lvl)] || 0;
+        const pill = document.createElement('div');
+        pill.className = 'victory-level-pill';
+        pill.innerHTML = `<span class="victory-level-pill__num">${String(lvl).padStart(2, '0')} ✓</span><span class="victory-level-pill__name">${levelNames[lvl]}</span><span class="victory-level-pill__stars" aria-hidden="true">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>`;
+        return pill;
+      }));
+    }
+
+    if (achievementsCountEl) {
+      achievementsCountEl.textContent = `${progressData.achievements.length} / ${achievementCatalog.length} UNLOCKED`;
+    }
+    if (achievementsGridEl) {
+      achievementsGridEl.replaceChildren(...achievementCatalog.map((badge) => {
+        const unlocked = progressData.achievements.includes(badge.id);
+        const card = document.createElement('div');
+        card.className = `victory-achievement-card${unlocked ? ' is-unlocked' : ''}`;
+        card.innerHTML = `<span class="victory-achievement-card__icon" aria-hidden="true">${badge.icon}</span><div class="victory-achievement-card__body"><span class="victory-achievement-card__title">${badge.title}</span><span class="victory-achievement-card__desc">${badge.desc}</span></div>`;
+        return card;
+      }));
+    }
+
+    animateScoreCounter(totalScoreEl, summary.totalRunScore);
+    startVictoryFireworks();
+  }
+
   function completeCurrentLevel() {
     if (gameOver || levelCompletionPlayed) return;
     levelCompletionPlayed = true;
@@ -2019,9 +2147,12 @@
     const prevBestLevel = progressData.bestScores[String(completedLevel)] || 0;
     const isNewBest = levelEarnedScore > prevBestLevel;
     const bestLevelScore = Math.max(prevBestLevel, levelEarnedScore);
+    const prevBestTotal = progressData.bestTotalScore;
+    const isNewCampaignBest = gameState.score > prevBestTotal;
     progressData.bestScores[String(completedLevel)] = bestLevelScore;
-    progressData.bestTotalScore = Math.max(progressData.bestTotalScore, gameState.score);
+    progressData.bestTotalScore = Math.max(prevBestTotal, gameState.score);
     progressData.levelStars[String(completedLevel)] = Math.max(progressData.levelStars[String(completedLevel)] || 0, stars);
+    progressData.levelCrystals[String(completedLevel)] = Math.max(progressData.levelCrystals[String(completedLevel)] || 0, crystalsCollected);
 
     const earnedThisRunIds = [];
     if (completedLevel === 1) earnedThisRunIds.push('first-signal');
@@ -2047,8 +2178,19 @@
     saveProgress();
     syncProgressionUi();
 
-    playLevelCompleteSound();
+    const allSevenCompleted = Array.from({ length: TOTAL_LEVELS }, (_, idx) => idx + 1)
+      .every((lvl) => progressData.completedLevels.includes(lvl));
+    const triggerGrandVictory = completedLevel === TOTAL_LEVELS && bossState.defeated && allSevenCompleted;
+
+    if (triggerGrandVictory) {
+      playGrandVictoryFanfare();
+      triggerScreenShake();
+      if (animationsEnabled) spawnRainbowBurst();
+    } else {
+      playLevelCompleteSound();
+    }
     triggerCinematicMoment('complete');
+
     window.dispatchEvent(new CustomEvent('game:level-complete', {
       detail: {
         level: completedLevel,
@@ -2061,8 +2203,10 @@
         source: 'hud'
       }
     }));
-    if (completedLevel === TOTAL_LEVELS) {
-      window.dispatchEvent(new CustomEvent('game:campaign-complete', { detail: { score: gameState.score } }));
+    if (triggerGrandVictory) {
+      window.dispatchEvent(new CustomEvent('game:campaign-complete', {
+        detail: { score: gameState.score, achievements: [...progressData.achievements] }
+      }));
     }
 
     const arena = document.querySelector('#arena-screen');
@@ -2072,26 +2216,34 @@
     levelAdvanceTimer = window.setTimeout(() => {
       const activeArena = document.querySelector('#arena-screen');
       if (gameOver || gameState.level !== completedLevel || !activeArena || activeArena.hidden) return;
-      showScreen('level-complete');
-      populateLevelCompleteScreen({
-        completedLevel,
-        levelName: levelNames[completedLevel] || 'SIGNAL',
-        stars,
-        crystalsCollected,
-        totalCrystals,
-        livesRemaining: gameState.lives,
-        pickupPoints,
-        crystalBonus,
-        objectiveBonus,
-        vitalityBonus,
-        totalRunScore: gameState.score,
-        bestLevelScore,
-        isNewBest,
-        unlockedNewLevel,
-        earnedBadges,
-        newlyUnlockedBadges
-      });
-    }, animationsEnabled ? 1100 : 280);
+      if (triggerGrandVictory) {
+        showScreen('grand-victory');
+        populateGrandVictoryScreen({
+          totalRunScore: gameState.score,
+          isNewCampaignBest
+        });
+      } else {
+        showScreen('level-complete');
+        populateLevelCompleteScreen({
+          completedLevel,
+          levelName: levelNames[completedLevel] || 'SIGNAL',
+          stars,
+          crystalsCollected,
+          totalCrystals,
+          livesRemaining: gameState.lives,
+          pickupPoints,
+          crystalBonus,
+          objectiveBonus,
+          vitalityBonus,
+          totalRunScore: gameState.score,
+          bestLevelScore,
+          isNewBest,
+          unlockedNewLevel,
+          earnedBadges,
+          newlyUnlockedBadges
+        });
+      }
+    }, animationsEnabled ? (triggerGrandVictory ? 1250 : 1100) : 280);
   }
 
   function setProgress(progress) {
@@ -2115,6 +2267,7 @@
   function startNewGame() {
     progressData.unlockedLevel = 1;
     progressData.completedLevels = [];
+    progressData.levelCrystals = {};
     progressData.hasStarted = true;
     saveProgress();
     syncProgressionUi();
@@ -2436,6 +2589,8 @@
   }
 
   function showScreen(name) {
+    window.clearTimeout(victoryExitTimer);
+    if (name !== 'grand-victory') stopVictoryFireworks();
     screens.forEach((screen) => {
       screen.hidden = screen.dataset.screen !== name;
     });
@@ -2446,7 +2601,7 @@
     if (name === 'arena') startPlayerMovement();
     else {
       stopPlayerMovement();
-      if (name !== 'level-complete') clearBossTimersAndLayers();
+      if (name !== 'level-complete' && name !== 'grand-victory') clearBossTimersAndLayers();
     }
   }
 
@@ -2538,7 +2693,22 @@
     const actionButton = event.target.closest('[data-action]');
     if (actionButton) {
       const { action } = actionButton.dataset;
-      if (action === 'new-game') startNewGame();
+      if (action === 'new-game' || action === 'play-again') startNewGame();
+      if (action === 'victory-menu') {
+        const victoryScreen = document.querySelector('#grand-victory-screen');
+        stopVictoryFireworks();
+        syncProgressionUi();
+        if (victoryScreen && !victoryScreen.hidden && animationsEnabled) {
+          victoryScreen.classList.add('is-exiting');
+          window.clearTimeout(victoryExitTimer);
+          victoryExitTimer = window.setTimeout(() => {
+            victoryScreen.classList.remove('is-exiting');
+            showScreen('menu');
+          }, 340);
+        } else {
+          showScreen('menu');
+        }
+      }
       if (action === 'continue-game') continueLatestLevel();
       if (action === 'open-setup') {
         syncProgressionUi();
@@ -2794,6 +2964,7 @@
     window.cancelAnimationFrame(animationFrame);
     if (document.hidden) {
       stopMusic();
+      stopVictoryFireworks();
       movementKeys.clear();
       playerMotion.vx = 0;
       playerMotion.vy = 0;
@@ -2807,6 +2978,8 @@
       drawFrame(animationsEnabled);
       const arena = document.querySelector('#arena-screen');
       if (arena && !arena.hidden && !movementFrame) movementFrame = window.requestAnimationFrame(updatePlayerMovement);
+      const victoryScreen = document.querySelector('#grand-victory-screen');
+      if (victoryScreen && !victoryScreen.hidden) startVictoryFireworks();
     }
   }
 
