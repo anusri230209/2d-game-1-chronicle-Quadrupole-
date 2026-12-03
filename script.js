@@ -2910,7 +2910,49 @@
     const tubeR = (chamberState.tubeRadiusPct / 100) * minDim;
     const wps = chamberState.tubeWaypoints;
 
-    // 1. Winding Illuminated Manuscript Glass Tube
+    // 0. Illuminated Medieval Manuscript Borders & Ancient Scientific Diagrams
+    ctx.save();
+    // Gold & Lapis Corner Filigree Ornaments
+    const cornerSize = Math.max(20, minDim * 0.07);
+    const corners = [
+      [14, 14, 1, 1],
+      [width - 14, 14, -1, 1],
+      [14, height - 14, 1, -1],
+      [width - 14, height - 14, -1, -1]
+    ];
+    for (const [cx0, cy0, sx, sy] of corners) {
+      ctx.strokeStyle = 'rgba(242, 198, 112, 0.42)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx0, cy0 + sy * cornerSize);
+      ctx.lineTo(cx0, cy0);
+      ctx.lineTo(cx0 + sx * cornerSize, cy0);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(79, 148, 255, 0.32)';
+      ctx.beginPath();
+      ctx.arc(cx0 + sx * 8, cy0 + sy * 8, 5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    // Faint Astrolabe / Geometric Diagram in Center Background
+    const astroR = minDim * 0.36;
+    ctx.strokeStyle = 'rgba(242, 198, 112, 0.11)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(width * 0.5, height * 0.5, astroR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(width * 0.5, height * 0.5, astroR * 0.66, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let deg = 0; deg < 360; deg += 45) {
+      const a = (deg * Math.PI) / 180;
+      ctx.beginPath();
+      ctx.moveTo(width * 0.5 + Math.cos(a) * astroR * 0.92, height * 0.5 + Math.sin(a) * astroR * 0.92);
+      ctx.lineTo(width * 0.5 + Math.cos(a) * astroR * 1.04, height * 0.5 + Math.sin(a) * astroR * 1.04);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 1. Winding Illuminated Manuscript Glass Tube (Gold Leaf Border + Royal Lapis Corridor)
     if (wps.length >= 2) {
       ctx.save();
       ctx.lineCap = 'round';
@@ -2922,20 +2964,20 @@
         if (idx === 0) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
       });
-      // Outer parchment gold halo border
-      ctx.strokeStyle = 'rgba(255, 212, 128, 0.26)';
-      ctx.lineWidth = tubeR * 2 + 6;
+      // Outer gilded manuscript gold leaf border
+      ctx.strokeStyle = 'rgba(242, 198, 112, 0.56)';
+      ctx.lineWidth = tubeR * 2 + 7;
       ctx.stroke();
-      // Glass corridor interior
-      ctx.strokeStyle = 'rgba(10, 20, 46, 0.84)';
+      // Deep lapis-blue glass tube interior
+      ctx.strokeStyle = 'rgba(11, 22, 54, 0.92)';
       ctx.lineWidth = tubeR * 2;
       ctx.stroke();
-      // Crisp cyan inner guide border
-      ctx.strokeStyle = 'rgba(81, 228, 242, 0.42)';
+      // Crisp luminous blue inner rail
+      ctx.strokeStyle = 'rgba(81, 228, 242, 0.46)';
       ctx.lineWidth = 2;
       ctx.stroke();
       // Subtle animated directional chevrons inside the winding tube
-      ctx.strokeStyle = 'rgba(255, 224, 150, 0.28)';
+      ctx.strokeStyle = 'rgba(255, 224, 150, 0.34)';
       ctx.lineWidth = 1.6;
       const flowShift = ((worldClock * 0.03) % 44);
       for (let i = 0; i < wps.length - 1; i += 1) {
@@ -2962,32 +3004,46 @@
       ctx.restore();
     }
 
-    // 2. Fading Marginalia Ink Blotches
+    // 2. Fading Calligraphic Marginalia Ink Blotches & Proximity Feedback
     for (const ink of chamberState.inkZones) {
       const ix = (ink.x / 100) * width;
       const iy = (ink.y / 100) * height;
       const ir = (ink.radiusPct / 100) * minDim;
       const active = ink.currentAlpha >= 0.48;
+      const ionDist = Math.hypot(playerMotion.x - ix, playerMotion.y - iy);
+      const ionNear = active && ionDist <= ir * 1.45;
       ctx.save();
-      const grad = ctx.createRadialGradient(ix, iy, ir * 0.15, ix, iy, ir);
-      grad.addColorStop(0, active ? `rgba(175, 28, 86, ${(ink.currentAlpha * 0.92).toFixed(2)})` : `rgba(110, 74, 130, ${(ink.currentAlpha * 0.42).toFixed(2)})`);
-      grad.addColorStop(0.75, active ? `rgba(68, 12, 42, ${(ink.currentAlpha * 0.85).toFixed(2)})` : `rgba(54, 30, 68, ${(ink.currentAlpha * 0.25).toFixed(2)})`);
-      grad.addColorStop(1, 'rgba(30, 8, 22, 0)');
+      // Organic multi-lobe ink blot silhouette + calligraphic flourish curls
+      const grad = ctx.createRadialGradient(ix, iy, ir * 0.12, ix, iy, ir);
+      grad.addColorStop(0, active ? `rgba(145, 18, 66, ${(ink.currentAlpha * 0.94).toFixed(2)})` : `rgba(98, 72, 118, ${(ink.currentAlpha * 0.36).toFixed(2)})`);
+      grad.addColorStop(0.72, active ? `rgba(46, 10, 32, ${(ink.currentAlpha * 0.88).toFixed(2)})` : `rgba(42, 26, 56, ${(ink.currentAlpha * 0.2).toFixed(2)})`);
+      grad.addColorStop(1, 'rgba(24, 8, 20, 0)');
       ctx.fillStyle = grad;
+      for (const [ox, oy, scale] of [[0, 0, 1], [-0.36, -0.22, 0.56], [0.38, 0.24, 0.52], [-0.24, 0.34, 0.46]]) {
+        ctx.beginPath();
+        ctx.arc(ix + ox * ir, iy + oy * ir, ir * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Marginalia scroll curls
+      ctx.strokeStyle = active
+        ? `rgba(${ionNear ? '255, 110, 160' : '212, 86, 134'}, ${(ink.currentAlpha * 0.88).toFixed(2)})`
+        : 'rgba(180, 152, 204, 0.28)';
+      ctx.lineWidth = ionNear ? 2.2 : active ? 1.5 : 1;
       ctx.beginPath();
-      ctx.arc(ix, iy, ir, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.arc(ix - ir * 0.55, iy - ir * 0.4, ir * 0.45, Math.PI * 0.2, Math.PI * 1.4);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(ix + ir * 0.55, iy + ir * 0.4, ir * 0.45, Math.PI * 1.2, Math.PI * 2.4);
+      ctx.stroke();
       ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = active ? `rgba(255, 92, 148, ${ink.currentAlpha.toFixed(2)})` : 'rgba(180, 145, 210, 0.28)';
-      ctx.lineWidth = active ? 1.8 : 1;
       ctx.beginPath();
-      ctx.arc(ix, iy, ir * 0.88, 0, Math.PI * 2);
+      ctx.arc(ix, iy, ir * (ionNear ? 1.04 : 0.88), 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = active ? 'rgba(255, 198, 220, 0.92)' : 'rgba(195, 232, 245, 0.58)';
-      ctx.font = '600 9px monospace';
+      ctx.fillStyle = ionNear ? '#ffffff' : active ? 'rgba(255, 206, 224, 0.94)' : 'rgba(195, 232, 245, 0.56)';
+      ctx.font = '700 9px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(active ? 'INK!' : 'FADING', ix, iy + 3);
+      ctx.fillText(ionNear ? '⚠ DANGER' : active ? '⚠ INK' : 'FADING', ix, iy + 3);
       ctx.restore();
     }
 
@@ -3112,40 +3168,60 @@
       ctx.restore();
     }
 
-    // 6. Emitter & Illuminated Target Collector Seal
+    // 6. Clear START Emitter & DEST Collector Seals
     const ex = (chamberState.emitter.x / 100) * width;
     const ey = (chamberState.emitter.y / 100) * height;
     const cx = (chamberState.collector.x / 100) * width;
     const cy = (chamberState.collector.y / 100) * height;
     ctx.save();
-    ctx.strokeStyle = '#51e4f2';
+    ctx.strokeStyle = '#ffd670';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(ex, ey, 14, 0, Math.PI * 2);
+    ctx.arc(ex, ey, 15, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.fillStyle = 'rgba(81, 228, 242, 0.22)';
+    ctx.fillStyle = 'rgba(79, 148, 255, 0.28)';
     ctx.fill();
-    // Collector vortex
-    const pulseR = 17 + Math.sin(worldClock * 0.005) * 2.5;
+    // Launch direction arrow at Start
+    const dLen = Math.hypot(chamberState.emitter.dirX || 1, chamberState.emitter.dirY || 0) || 1;
+    const dxu = (chamberState.emitter.dirX || 1) / dLen;
+    const dyu = (chamberState.emitter.dirY || 0) / dLen;
+    ctx.strokeStyle = '#7fe8ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(ex + dxu * 14, ey + dyu * 14);
+    ctx.lineTo(ex + dxu * 26, ey + dyu * 26);
+    ctx.stroke();
+    ctx.fillStyle = '#e8f9ff';
+    ctx.font = '700 7px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('START', ex, ey - 19);
+
+    // Ornate Rotating Destination Astrolabe Seal
+    const pulseR = 18 + Math.sin(worldClock * 0.005) * 2.5;
+    ctx.strokeStyle = '#ffd670';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, pulseR + 4, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.strokeStyle = '#6effc8';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.arc(cx, cy, pulseR, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.fillStyle = 'rgba(110, 255, 200, 0.25)';
+    ctx.fillStyle = 'rgba(110, 255, 200, 0.24)';
     ctx.fill();
     ctx.fillStyle = '#dcffef';
     ctx.font = '700 8px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('GOAL', cx, cy + 3);
+    ctx.fillText('DEST', cx, cy + 3);
     ctx.restore();
 
-    // 7. Live Predicted Trajectory Spline & Active Ion Trail
+    // 7. Live Predicted Trajectory Spline & Glowing Blue Ion Wake Particles
     const predPts = computePredictedTrajectory(width, height);
     if (predPts.length > 2) {
       ctx.save();
       ctx.setLineDash([4, 6]);
-      ctx.strokeStyle = 'rgba(255, 226, 140, 0.42)';
+      ctx.strokeStyle = 'rgba(255, 226, 140, 0.45)';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       predPts.forEach((pt, i) => {
@@ -3157,7 +3233,7 @@
     }
     if (chamberState.ionTrail.length > 1) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(81, 228, 242, 0.72)';
+      ctx.strokeStyle = 'rgba(81, 228, 242, 0.65)';
       ctx.lineWidth = 3;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -3166,6 +3242,14 @@
         else ctx.lineTo(pt.x, pt.y);
       });
       ctx.stroke();
+      for (let i = 0; i < chamberState.ionTrail.length; i += 3) {
+        const pt = chamberState.ionTrail[i];
+        const ratio = (i + 1) / chamberState.ionTrail.length;
+        ctx.fillStyle = `rgba(145, 232, 255, ${(ratio * 0.72).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 2 + ratio * 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
   }
