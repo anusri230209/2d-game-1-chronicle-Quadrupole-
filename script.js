@@ -1102,8 +1102,8 @@
           : `BOSS HP ${bossState.hp} / ${bossState.maxHp}`;
       } else {
         progressCaption.textContent = gameState.progress >= 100
-          ? 'SIGNAL COMPLETE'
-          : `CRYSTALS ${gameState.crystalsCollected}/${gameState.totalCrystals}`;
+          ? 'CHAMBER SEALED'
+          : `IONS ${chamberState.ionsFocused}/${chamberState.ionsRequired} · CRYSTALS ${gameState.crystalsCollected}/${gameState.totalCrystals}`;
       }
     }
     const pauseSummary = document.querySelector('#pause-stats-summary');
@@ -1365,11 +1365,12 @@
     return best;
   }
 
-  function updateMovingObstacles() {
-    // Smoothly animate mirror panel rotations toward their 45° targets and pulse fading marginalia ink.
+  function updateMovingObstacles(dtSec = 0.016) {
+    // Frame-rate independent smooth mirror rotation toward exact 45-degree targets and fading ink pulse.
+    const smoothFactor = animationsEnabled ? (1 - Math.exp(-18 * Math.max(0.001, Math.min(dtSec, 0.05)))) : 1;
     for (const mirror of chamberState.mirrors) {
-      mirror.visualAngleDeg += (mirror.targetVisualAngleDeg - mirror.visualAngleDeg) * 0.28;
-      if (Math.abs(mirror.targetVisualAngleDeg - mirror.visualAngleDeg) < 0.15) {
+      mirror.visualAngleDeg += (mirror.targetVisualAngleDeg - mirror.visualAngleDeg) * smoothFactor;
+      if (Math.abs(mirror.targetVisualAngleDeg - mirror.visualAngleDeg) < 0.08) {
         mirror.visualAngleDeg = mirror.targetVisualAngleDeg;
       }
     }
@@ -2930,9 +2931,34 @@
       ctx.lineWidth = tubeR * 2;
       ctx.stroke();
       // Crisp cyan inner guide border
-      ctx.strokeStyle = 'rgba(81, 228, 242, 0.34)';
+      ctx.strokeStyle = 'rgba(81, 228, 242, 0.42)';
       ctx.lineWidth = 2;
       ctx.stroke();
+      // Subtle animated directional chevrons inside the winding tube
+      ctx.strokeStyle = 'rgba(255, 224, 150, 0.28)';
+      ctx.lineWidth = 1.6;
+      const flowShift = ((worldClock * 0.03) % 44);
+      for (let i = 0; i < wps.length - 1; i += 1) {
+        const ax = (wps[i].x / 100) * width;
+        const ay = (wps[i].y / 100) * height;
+        const bx = (wps[i + 1].x / 100) * width;
+        const by = (wps[i + 1].y / 100) * height;
+        const segLen = Math.hypot(bx - ax, by - ay);
+        if (segLen < 24) continue;
+        const ux = (bx - ax) / segLen;
+        const uy = (by - ay) / segLen;
+        for (let d = 22 + flowShift; d < segLen - 18; d += 44) {
+          const cx0 = ax + ux * d;
+          const cy0 = ay + uy * d;
+          const px0 = -uy * 5;
+          const py0 = ux * 5;
+          ctx.beginPath();
+          ctx.moveTo(cx0 - ux * 5 + px0, cy0 - uy * 5 + py0);
+          ctx.lineTo(cx0 + ux * 4, cy0 + uy * 4);
+          ctx.lineTo(cx0 - ux * 5 - px0, cy0 - uy * 5 - py0);
+          ctx.stroke();
+        }
+      }
       ctx.restore();
     }
 
@@ -3000,16 +3026,27 @@
         ctx.lineWidth = 1;
         ctx.stroke();
       }
-      // Focusing direction arrows along local axis
+      // Focusing direction arrows along local axis & hyperbolic contour arcs
       ctx.strokeStyle = `rgba(${primaryColor}, 0.85)`;
       ctx.lineWidth = 1.6;
       const axisAngle = isPos ? baseRad : baseRad + Math.PI / 2;
-      const axX = Math.cos(axisAngle) * (rSeal * 0.52);
-      const axY = Math.sin(axisAngle) * (rSeal * 0.52);
+      const axX = Math.cos(axisAngle) * (rSeal * 0.56);
+      const axY = Math.sin(axisAngle) * (rSeal * 0.56);
       ctx.beginPath();
       ctx.moveTo(qx - axX, qy - axY);
       ctx.lineTo(qx + axX, qy + axY);
       ctx.stroke();
+      // Hyperbolic equipotential arcs showing alternating squeeze directions
+      ctx.strokeStyle = `rgba(${primaryColor}, 0.34)`;
+      ctx.lineWidth = 1.1;
+      for (const side of [-1, 1]) {
+        const perp = axisAngle + Math.PI / 2;
+        const arcCx = qx + Math.cos(perp) * side * (rSeal * 0.44);
+        const arcCy = qy + Math.sin(perp) * side * (rSeal * 0.44);
+        ctx.beginPath();
+        ctx.arc(arcCx, arcCy, rSeal * 0.28, axisAngle - 0.8, axisAngle + 0.8);
+        ctx.stroke();
+      }
       ctx.fillStyle = isPos ? '#d4ffff' : '#ffd2ef';
       ctx.font = '700 10px monospace';
       ctx.textAlign = 'center';
@@ -3208,7 +3245,7 @@
     const previousPlayerX = playerMotion.x;
     const previousPlayerY = playerMotion.y;
     const baseSpeed = getBaseMoveSpeed();
-    updateMovingObstacles(worldMotionClock);
+    updateMovingObstacles(dt);
 
     let inputX = Number(movementKeys.has('ArrowRight') || movementKeys.has('KeyD')) - Number(movementKeys.has('ArrowLeft') || movementKeys.has('KeyA')) + touchInput.x;
     let inputY = Number(movementKeys.has('ArrowDown') || movementKeys.has('KeyS')) - Number(movementKeys.has('ArrowUp') || movementKeys.has('KeyW')) + touchInput.y;
@@ -3321,37 +3358,45 @@
       }
     }
 
-    // Check Fading Marginalia Ink & Winding Tube Corridor boundary collisions
+    // Check Fading Marginalia Ink & Hard Winding Tube Wall Containment
+    const tubeHalf = (chamberState.tubeRadiusPct / 100) * minDim;
+    if (chamberState.tubeWaypoints.length >= 2) {
+      const tubeDist = minDistanceToTube(playerMotion.x, playerMotion.y, width, height);
+      if (tubeDist.dist > tubeHalf) {
+        // Hard inner-wall containment + smooth specular rebound so ions never pass through tube walls
+        const nx = (tubeDist.cx - playerMotion.x) / (tubeDist.dist || 1);
+        const ny = (tubeDist.cy - playerMotion.y) / (tubeDist.dist || 1);
+        playerMotion.x = tubeDist.cx - nx * tubeHalf;
+        playerMotion.y = tubeDist.cy - ny * tubeHalf;
+        const vn = playerMotion.vx * nx + playerMotion.vy * ny;
+        if (vn < 0) {
+          playerMotion.vx = (playerMotion.vx - 2 * vn * nx) * 0.78;
+          playerMotion.vy = (playerMotion.vy - 2 * vn * ny) * 0.78;
+        }
+        if (!isDashing && !lifeLossLocked && !levelCompletionPlayed && inputLength <= 0.06 && Math.abs(vn) > 30) {
+          if (loseLife('collision', { id: 'tube-wall', type: 'barrier' })) {
+            showArenaFeedbackToast(`TUBE WALL! -1 ♥ (${gameState.lives} ${gameState.lives === 1 ? 'LIFE' : 'LIVES'} LEFT)`);
+          }
+        }
+      }
+    }
+
     if (!isDashing && !lifeLossLocked && !levelCompletionPlayed) {
-      let hitHazard = null;
       for (const ink of chamberState.inkZones) {
         if (ink.currentAlpha < 0.48) continue;
         const ix = (ink.x / 100) * width;
         const iy = (ink.y / 100) * height;
         const ir = (ink.radiusPct / 100) * minDim;
         if (Math.hypot(playerMotion.x - ix, playerMotion.y - iy) <= ir * 0.85 + ionRadius * 0.45) {
-          hitHazard = { id: ink.id, type: 'orb', label: 'MARGINALIA INK', cx: ix, cy: iy };
-          break;
-        }
-      }
-      if (!hitHazard && inputLength <= 0.06 && chamberState.tubeWaypoints.length >= 2) {
-        const tubeDist = minDistanceToTube(playerMotion.x, playerMotion.y, width, height);
-        const tubeHalf = (chamberState.tubeRadiusPct / 100) * minDim;
-        if (tubeDist.dist > tubeHalf + ionRadius * 0.35) {
-          hitHazard = { id: 'tube-wall', type: 'barrier', label: 'TUBE WALL', cx: tubeDist.cx, cy: tubeDist.cy };
-        }
-      }
-      if (hitHazard) {
-        const rx = hitHazard.type === 'barrier' ? (hitHazard.cx - playerMotion.x) : (playerMotion.x - hitHazard.cx);
-        const ry = hitHazard.type === 'barrier' ? (hitHazard.cy - playerMotion.y) : (playerMotion.y - hitHazard.cy);
-        const rLen = Math.hypot(rx, ry) || 1;
-        playerMotion.vx = (rx / rLen) * 150;
-        playerMotion.vy = (ry / rLen) * 150;
-        if (loseLife('collision', { id: hitHazard.id, type: hitHazard.type })) {
-          showArenaFeedbackToast(`${hitHazard.label}! -1 ♥ (${gameState.lives} ${gameState.lives === 1 ? 'LIFE' : 'LIVES'} LEFT)`);
-          if (!gameOver && hitHazard.type === 'barrier') {
-            emitNewIon(false);
+          const rx = playerMotion.x - ix;
+          const ry = playerMotion.y - iy;
+          const rLen = Math.hypot(rx, ry) || 1;
+          playerMotion.vx = (rx / rLen) * 150;
+          playerMotion.vy = (ry / rLen) * 150;
+          if (loseLife('collision', { id: ink.id, type: 'orb' })) {
+            showArenaFeedbackToast(`MARGINALIA INK! -1 ♥ (${gameState.lives} ${gameState.lives === 1 ? 'LIFE' : 'LIVES'} LEFT)`);
           }
+          break;
         }
       }
     }
@@ -3536,6 +3581,19 @@
     if (movementKeyCodes.has(event.code)) {
       event.preventDefault();
       movementKeys.add(event.code);
+    } else if (event.code === 'KeyQ' && !event.repeat) {
+      event.preventDefault();
+      alternateQuadrupole();
+    } else if ((event.code === 'KeyE' || event.code === 'KeyR') && !event.repeat) {
+      event.preventDefault();
+      toggleMirrorSwitch();
+    } else if (event.code === 'Space' && !event.repeat) {
+      event.preventDefault();
+      emitNewIon(true);
+    } else if ((event.code === 'Digit1' || event.code === 'Digit2' || event.code === 'Digit3') && !event.repeat) {
+      const idx = Number(event.code.replace('Digit', '')) - 1;
+      const seal = chamberState.quadrupoles[idx];
+      if (seal) alternateQuadrupole(seal.id);
     } else if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
       event.preventDefault();
       if (!event.repeat) dashPlayer();
@@ -3629,6 +3687,9 @@
       }
       if (action === 'pause-game') pauseGame();
       if (action === 'resume-game') resumeGame();
+      if (action === 'toggle-poles') alternateQuadrupole();
+      if (action === 'toggle-mirrors') toggleMirrorSwitch();
+      if (action === 'emit-ion') emitNewIon(true);
       if (action === 'arena-setup') {
         isPaused = false;
         syncProgressionUi();
@@ -3856,6 +3917,54 @@
     touchDashBtn.addEventListener('pointerdown', (event) => {
       event.preventDefault();
       dashPlayer();
+    });
+  }
+
+  const physCanvasEl = document.querySelector('#physics-canvas');
+  if (physCanvasEl) {
+    physCanvasEl.addEventListener('pointerdown', (event) => {
+      if (gameOver || isPaused || levelCompletionPlayed) return;
+      const rect = physCanvasEl.getBoundingClientRect?.();
+      if (!rect || rect.width <= 0 || rect.height <= 0) return;
+      const px = event.clientX - rect.left;
+      const py = event.clientY - rect.top;
+      const w = rect.width;
+      const h = rect.height;
+      const minDim = Math.min(w, h);
+
+      for (const sw of chamberState.switches) {
+        const sx = (sw.x / 100) * w;
+        const sy = (sw.y / 100) * h;
+        if (Math.hypot(px - sx, py - sy) <= 32) {
+          event.preventDefault();
+          toggleMirrorSwitch(sw.id);
+          return;
+        }
+      }
+      for (const m of chamberState.mirrors) {
+        const mx = (m.x / 100) * w;
+        const my = (m.y / 100) * h;
+        if (Math.hypot(px - mx, py - my) <= Math.max(32, minDim * 0.1)) {
+          event.preventDefault();
+          toggleMirrorSwitch(m.switchId);
+          return;
+        }
+      }
+      for (const seal of chamberState.quadrupoles) {
+        const qx = (seal.x / 100) * w;
+        const qy = (seal.y / 100) * h;
+        if (Math.hypot(px - qx, py - qy) <= Math.max(40, minDim * 0.13)) {
+          event.preventDefault();
+          alternateQuadrupole(seal.id);
+          return;
+        }
+      }
+      const ex = (chamberState.emitter.x / 100) * w;
+      const ey = (chamberState.emitter.y / 100) * h;
+      if (Math.hypot(px - ex, py - ey) <= 30) {
+        event.preventDefault();
+        emitNewIon(true);
+      }
     });
   }
 
