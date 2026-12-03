@@ -85,92 +85,87 @@
   };
   const obstacleLayouts = {
     1: [
-      { type: 'orb', x: 74, y: 34, color: 'pink' },
-      { type: 'block', x: 26, y: 62, color: 'violet' }
+      { type: 'block', x: 22, y: 62, color: 'violet' },
+      { type: 'orb', x: 78, y: 56, color: 'pink' }
     ],
     2: [
       { type: 'orb', x: 24, y: 58, color: 'cyan' },
-      { type: 'ring', x: 72, y: 70, color: 'pink' },
-      { type: 'barrier', x: 66, y: 34, color: 'violet', angle: 28 }
+      { type: 'ring', x: 74, y: 68, color: 'pink' }
     ],
     3: [
-      { type: 'orb', x: 24, y: 36, color: 'gold' },
-      { type: 'barrier', x: 72, y: 34, color: 'cyan', angle: -30 },
-      { type: 'barrier', x: 28, y: 74, color: 'violet', angle: 24 },
-      { type: 'laser', orientation: 'horizontal', x: 50, y: 56, color: 'purple' }
+      { type: 'orb', x: 22, y: 46, color: 'gold' },
+      { type: 'barrier', x: 78, y: 44, color: 'cyan', angle: -26 },
+      { type: 'laser', orientation: 'horizontal', x: 50, y: 72, color: 'purple' }
     ],
     4: [
-      { type: 'platform', x: 76, y: 30, color: 'cyan' },
-      { type: 'orb', x: 30, y: 46, color: 'gold' },
-      { type: 'ring', x: 70, y: 74, color: 'blue' },
-      { type: 'barrier', x: 28, y: 78, color: 'pink', angle: 18 }
+      { type: 'orb', x: 22, y: 54, color: 'gold' },
+      { type: 'platform', x: 78, y: 38, color: 'cyan' },
+      { type: 'ring', x: 68, y: 74, color: 'blue' }
     ],
     5: [
-      { type: 'block', x: 24, y: 66, color: 'gold' },
-      { type: 'orb', x: 74, y: 32, color: 'cyan' },
-      { type: 'barrier', x: 72, y: 70, color: 'pink', angle: 36 },
-      { type: 'laser', orientation: 'horizontal', x: 50, y: 52, color: 'red' },
-      { type: 'laser', orientation: 'vertical', x: 36, y: 52, color: 'cyan' }
+      { type: 'block', x: 22, y: 56, color: 'gold' },
+      { type: 'orb', x: 56, y: 56, color: 'cyan' },
+      { type: 'laser', orientation: 'horizontal', x: 40, y: 80, color: 'red' },
+      { type: 'laser', orientation: 'vertical', x: 80, y: 48, color: 'pink' }
     ],
     6: [
-      { type: 'orb', x: 24, y: 32, color: 'blue' },
-      { type: 'orb', x: 74, y: 68, color: 'purple' },
-      { type: 'ring', x: 28, y: 74, color: 'cyan' },
-      { type: 'barrier', x: 74, y: 36, color: 'gold', angle: -24 },
-      { type: 'laser', orientation: 'rotating', x: 50, y: 52, color: 'pink' }
+      { type: 'orb', x: 20, y: 34, color: 'blue' },
+      { type: 'barrier', x: 80, y: 36, color: 'gold', angle: -24 },
+      { type: 'ring', x: 22, y: 80, color: 'cyan' },
+      { type: 'laser', orientation: 'rotating', x: 50, y: 58, color: 'pink' }
     ],
     7: [
-      { type: 'ring', x: 14, y: 58, color: 'gold' },
-      { type: 'ring', x: 86, y: 58, color: 'purple' }
+      { type: 'ring', x: 16, y: 62, color: 'gold' },
+      { type: 'ring', x: 84, y: 62, color: 'purple' }
     ]
   };
   const crystalLayouts = {
     1: [
       { x: 50, y: 86, color: 'cyan', shape: 'shard', points: 100 },
-      { x: 89, y: 48, color: 'pink', shape: 'diamond', points: 150 },
-      { x: 10, y: 57, color: 'green', shape: 'hex', points: 100 }
+      { x: 86, y: 30, color: 'pink', shape: 'diamond', points: 150 },
+      { x: 14, y: 34, color: 'green', shape: 'hex', points: 100 }
     ],
     2: [
-      { x: 12, y: 34, color: 'gold', shape: 'diamond', points: 100 },
-      { x: 40, y: 48, color: 'purple', shape: 'shard', points: 150 },
-      { x: 90, y: 91, color: 'cyan', shape: 'hex', points: 100 }
+      { x: 14, y: 30, color: 'gold', shape: 'diamond', points: 100 },
+      { x: 50, y: 62, color: 'purple', shape: 'shard', points: 150 },
+      { x: 88, y: 86, color: 'cyan', shape: 'hex', points: 100 }
     ],
     3: [
-      { x: 46, y: 88, color: 'green', shape: 'hex', points: 100 },
-      { x: 10, y: 63, color: 'pink', shape: 'shard', points: 150 },
-      { x: 55, y: 19, color: 'gold', shape: 'diamond', points: 200 }
+      { x: 50, y: 52, color: 'green', shape: 'hex', points: 100 },
+      { x: 16, y: 86, color: 'pink', shape: 'shard', points: 150 },
+      { x: 84, y: 86, color: 'gold', shape: 'diamond', points: 200 }
     ],
     4: [
-      { x: 12, y: 84, color: 'cyan', shape: 'diamond', points: 100 },
-      { x: 48, y: 43, color: 'purple', shape: 'hex', points: 150 },
-      { x: 91, y: 29, color: 'pink', shape: 'shard', points: 200 }
+      { x: 14, y: 84, color: 'cyan', shape: 'diamond', points: 100 },
+      { x: 48, y: 52, color: 'purple', shape: 'hex', points: 150 },
+      { x: 88, y: 22, color: 'pink', shape: 'shard', points: 200 }
     ],
     5: [
-      { x: 48, y: 89, color: 'gold', shape: 'hex', points: 100 },
-      { x: 10, y: 44, color: 'green', shape: 'diamond', points: 150 },
-      { x: 48, y: 51, color: 'cyan', shape: 'shard', points: 150 },
-      { x: 91, y: 87, color: 'pink', shape: 'hex', points: 200 }
+      { x: 14, y: 34, color: 'gold', shape: 'hex', points: 100 },
+      { x: 38, y: 64, color: 'green', shape: 'diamond', points: 150 },
+      { x: 66, y: 26, color: 'cyan', shape: 'shard', points: 150 },
+      { x: 88, y: 86, color: 'pink', shape: 'hex', points: 200 }
     ],
     6: [
-      { x: 12, y: 51, color: 'pink', shape: 'shard', points: 100 },
-      { x: 42, y: 23, color: 'gold', shape: 'diamond', points: 150 },
-      { x: 90, y: 43, color: 'purple', shape: 'hex', points: 200 },
-      { x: 89, y: 91, color: 'green', shape: 'shard', points: 200 }
+      { x: 14, y: 56, color: 'pink', shape: 'shard', points: 100 },
+      { x: 36, y: 20, color: 'gold', shape: 'diamond', points: 150 },
+      { x: 88, y: 62, color: 'purple', shape: 'hex', points: 200 },
+      { x: 50, y: 86, color: 'green', shape: 'shard', points: 200 }
     ],
     7: [
-      { x: 12, y: 25, color: 'cyan', shape: 'diamond', points: 150 },
-      { x: 43, y: 91, color: 'gold', shape: 'hex', points: 200 },
-      { x: 92, y: 88, color: 'purple', shape: 'shard', points: 200 },
-      { x: 48, y: 43, color: 'green', shape: 'diamond', points: 250 }
+      { x: 12, y: 26, color: 'cyan', shape: 'diamond', points: 150 },
+      { x: 32, y: 88, color: 'gold', shape: 'hex', points: 200 },
+      { x: 88, y: 86, color: 'purple', shape: 'shard', points: 200 },
+      { x: 50, y: 46, color: 'green', shape: 'diamond', points: 250 }
     ]
   };
   const levelAtmospheres = {
-    1: { subtitle: 'Collect 3 glowing crystals while steering clear of hazards.', challenge: 0.18 },
-    2: { subtitle: 'Navigate past spinning rings and barriers to gather 3 crystals.', challenge: 0.3 },
-    3: { subtitle: 'Watch for warning flashes before the laser beam fires!', challenge: 0.44 },
-    4: { subtitle: 'Use Shift (or Dash) to zip cleanly between drifting obstacles.', challenge: 0.56 },
-    5: { subtitle: 'Time your movement across dual lasers to collect 4 crystals.', challenge: 0.69 },
-    6: { subtitle: 'Outmaneuver the rotating quantum beam to unlock the finale.', challenge: 0.83 },
+    1: { subtitle: 'Collect 3 glowing crystals while steering clear of slow hazards.', challenge: 0.14 },
+    2: { subtitle: 'Navigate past the pulse ring and plasma orb to gather 3 crystals.', challenge: 0.28 },
+    3: { subtitle: 'Watch for warning flashes before the horizontal laser fires!', challenge: 0.42 },
+    4: { subtitle: 'Use Shift (or Dash) to zip cleanly between faster drifting hazards.', challenge: 0.56 },
+    5: { subtitle: 'Time your movement across dual staggered lasers to collect 4 crystals.', challenge: 0.70 },
+    6: { subtitle: 'Outmaneuver the rotating quantum beam to unlock the finale.', challenge: 0.86 },
     7: { subtitle: 'Collect Resonance Crystals to strike the Hyperion Core and dodge its waves!', challenge: 1 }
   };
   let tutorialStep = 0;
@@ -969,10 +964,48 @@
     }
   }
 
+  function sanitizeObstaclePlacement(level, rawLayout) {
+    const spawnX = 50;
+    const spawnY = level === TOTAL_LEVELS ? 76 : 31;
+    const minSpawnDist = 23;
+    const minObstacleDist = 23;
+    const placed = [];
+
+    for (const item of rawLayout) {
+      let x = Math.min(88, Math.max(12, item.x));
+      let y = Math.min(86, Math.max(14, item.y));
+      const requiredSpawnDist = item.type === 'laser' ? 20 : minSpawnDist;
+
+      for (let pass = 0; pass < 8; pass += 1) {
+        const sdx = x - spawnX;
+        const sdy = y - spawnY;
+        const sDist = Math.hypot(sdx, sdy);
+        if (sDist < requiredSpawnDist) {
+          const pushAngle = sDist > 0.01 ? Math.atan2(sdy, sdx) : Math.PI * 0.5;
+          x = Math.min(88, Math.max(12, spawnX + Math.cos(pushAngle) * requiredSpawnDist));
+          y = Math.min(86, Math.max(14, spawnY + Math.sin(pushAngle) * requiredSpawnDist));
+        }
+        for (const prev of placed) {
+          const pdx = x - prev.x;
+          const pdy = y - prev.y;
+          const pDist = Math.hypot(pdx, pdy);
+          if (pDist < minObstacleDist) {
+            const pushAngle = pDist > 0.01 ? Math.atan2(pdy, pdx) : (placed.length * 1.1);
+            x = Math.min(88, Math.max(12, prev.x + Math.cos(pushAngle) * minObstacleDist));
+            y = Math.min(86, Math.max(14, prev.y + Math.sin(pushAngle) * minObstacleDist));
+          }
+        }
+      }
+
+      placed.push({ ...item, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 });
+    }
+    return placed;
+  }
+
   function renderLevelObstacles(level) {
     const field = document.querySelector('#obstacle-field');
     if (!field) return;
-    const layout = obstacleLayouts[level] || obstacleLayouts[1];
+    const layout = sanitizeObstaclePlacement(level, obstacleLayouts[level] || obstacleLayouts[1]);
     overlappingObstacles.clear();
     activeCollisions.clear();
     damagedObstacleContacts.clear();
@@ -987,25 +1020,26 @@
       element.dataset.baseX = String(obstacle.x);
       element.dataset.baseY = String(obstacle.y);
       const motionModes = obstacle.type === 'laser'
-        ? ['horizontal', 'vertical']
+        ? ['static']
         : obstacle.type === 'orb'
-        ? ['diagonal', 'orbit', 'horizontal']
-        : obstacle.type === 'ring'
-          ? ['float', 'vertical']
-          : obstacle.type === 'barrier'
-            ? ['horizontal', 'vertical']
-            : obstacle.type === 'platform'
-              ? ['float', 'diagonal']
-              : ['diagonal', 'horizontal', 'vertical'];
+          ? ['diagonal', 'orbit', 'horizontal']
+          : obstacle.type === 'ring'
+            ? ['float', 'vertical']
+            : obstacle.type === 'barrier'
+              ? ['horizontal', 'vertical']
+              : obstacle.type === 'platform'
+                ? ['float', 'diagonal']
+                : ['diagonal', 'horizontal', 'vertical'];
       element.dataset.motionMode = motionModes[(index + level - 1) % motionModes.length];
       const difficulty = levelAtmospheres[level].challenge;
-      element.dataset.motionAmplitude = String(1.7 + difficulty * 2.4 + (index % 2) * 0.3);
-      element.dataset.motionSpeed = String(0.00048 + difficulty * 0.00032 + (index % 3) * 0.00005);
+      const amplitude = obstacle.type === 'laser' ? 0 : (1.1 + difficulty * 2.6 + (index % 2) * 0.25);
+      element.dataset.motionAmplitude = String(amplitude);
+      element.dataset.motionSpeed = String(0.00034 + difficulty * 0.00042 + (index % 3) * 0.00004);
       element.dataset.motionPhase = String(index * 1.73 + level * 0.91);
       if (obstacle.type === 'laser') {
-        const warningMs = 1800;
-        const activeMs = 1200;
-        const cooldownMs = Math.max(1350, 2550 - levelAtmospheres[level].challenge * 1100);
+        const warningMs = Math.max(1450, 1950 - difficulty * 450);
+        const activeMs = 1150;
+        const cooldownMs = Math.max(1450, 2750 - difficulty * 1250);
         element.dataset.laserWarningMs = String(warningMs);
         element.dataset.laserActiveMs = String(activeMs);
         element.dataset.laserCooldownMs = String(cooldownMs);
@@ -1057,7 +1091,10 @@
       let offsetX = 0;
       let offsetY = 0;
 
-      if (mode === 'horizontal') offsetX = Math.sin(angle) * amplitude;
+      if (mode === 'static' || amplitude === 0) {
+        offsetX = 0;
+        offsetY = 0;
+      } else if (mode === 'horizontal') offsetX = Math.sin(angle) * amplitude;
       else if (mode === 'vertical') offsetY = Math.sin(angle) * amplitude;
       else if (mode === 'orbit' || mode === 'diagonal') {
         offsetX = Math.cos(angle) * amplitude;
