@@ -255,6 +255,21 @@
               <span class="arena-side-caption">SIGNAL RESONATING</span>
             </aside>
           </div>
+          <div class="touch-controls" id="touch-controls" aria-label="Touch controls for movement and dash">
+            <div class="touch-joystick" id="touch-joystick" role="application" aria-label="Movement joystick: drag to steer">
+              <span class="touch-joystick__ring" aria-hidden="true"></span>
+              <span class="touch-joystick__cross" aria-hidden="true"></span>
+              <span class="touch-joystick__knob" id="touch-joystick-knob" aria-hidden="true"></span>
+            </div>
+            <div class="touch-controls__info" aria-hidden="true">
+              <span class="touch-controls__hint">DRAG TO MOVE</span>
+            </div>
+            <button class="touch-dash-btn" id="touch-dash-btn" type="button" aria-label="Dash">
+              <span class="touch-dash-btn__icon" aria-hidden="true">⚡</span>
+              <span class="touch-dash-btn__label">DASH</span>
+              <small class="touch-dash-btn__status" id="touch-dash-status">READY</small>
+            </button>
+          </div>
           <div class="arena-bottomline">
             <p><span class="arena-pulse-dot"></span> THE ARENA IS YOURS</p>
             <div class="arena-control-hint" aria-label="Controls: move with arrow keys or WASD, dash with Shift">

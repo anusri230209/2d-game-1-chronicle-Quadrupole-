@@ -240,6 +240,16 @@
   let lastDashLabel = '';
   let runScoreAtLevelStart = 0;
   const movementKeys = new Set();
+  const touchInput = { x: 0, y: 0, active: false, pointerId: null };
+  let cachedObstacles = [];
+  let cachedCrystals = [];
+  const arenaMetrics = {
+    width: 420,
+    height: 310,
+    playerHalfW: 20,
+    playerHalfH: 20,
+    playerRadius: 12
+  };
   const playerMotion = { x: 0, y: 0, vx: 0, vy: 0, facingX: 0, facingY: -1, dashUntil: 0 };
   const gameState = {
     level: 1,
@@ -1044,18 +1054,19 @@
       }
       return element;
     }));
+    cachedObstacles = [...field.children];
+    refreshArenaMetrics();
   }
 
   function updateMovingObstacles(time) {
-    const field = document.querySelector('#obstacle-field');
     const platform = document.querySelector('.arena-platform');
-    if (!field || !platform) return;
-    const width = platform.clientWidth;
-    const height = platform.clientHeight;
+    if (!platform || cachedObstacles.length === 0) return;
+    const width = arenaMetrics.width || platform.clientWidth || 420;
+    const height = arenaMetrics.height || platform.clientHeight || 310;
     const levelDifficulty = levelAtmospheres[gameState.level].challenge;
     const motionTime = animationsEnabled ? time : 0;
 
-    field.querySelectorAll('.arena-obstacle').forEach((obstacle) => {
+    for (const obstacle of cachedObstacles) {
       const baseX = Number(obstacle.dataset.baseX);
       const baseY = Number(obstacle.dataset.baseY);
       const amplitude = Number(obstacle.dataset.motionAmplitude);
@@ -1078,10 +1089,14 @@
 
       const x = Math.min(93, Math.max(7, baseX + offsetX));
       const y = Math.min(91, Math.max(9, baseY + offsetY));
+      const xPx = (x / 100) * width;
+      const yPx = (y / 100) * height;
       obstacle.style.left = `${x}%`;
       obstacle.style.top = `${y}%`;
-      obstacle.dataset.currentX = String((x / 100) * width);
-      obstacle.dataset.currentY = String((y / 100) * height);
+      obstacle._xPx = xPx;
+      obstacle._yPx = yPx;
+      obstacle.dataset.currentX = String(xPx);
+      obstacle.dataset.currentY = String(yPx);
 
       if (obstacle.dataset.obstacleType === 'laser') {
         const warningMs = Number(obstacle.dataset.laserWarningMs);
@@ -1104,6 +1119,7 @@
         }
 
         obstacle.dataset.laserState = state;
+        obstacle._laserState = state;
         obstacle.style.setProperty('--laser-phase-progress', String(phaseProgress));
         obstacle.classList.toggle('is-warning', state === 'warning');
         obstacle.classList.toggle('is-active', state === 'active');
@@ -1115,9 +1131,10 @@
           else if (state === 'active') laserAngle = 38;
           else laserAngle = 38 - phaseProgress * 76;
         }
+        obstacle._laserAngle = laserAngle;
         obstacle.style.setProperty('--laser-angle', `${laserAngle}deg`);
       }
-    });
+    }
   }
 
   function createCrystalElement(crystal, level, index) {
@@ -1125,6 +1142,8 @@
     element.className = `energy-crystal energy-crystal--${crystal.shape} crystal-color--${crystal.color}`;
     element.dataset.crystalId = `level-${level}-crystal-${index + 1}`;
     element.dataset.points = String(crystal.points);
+    element.dataset.xPercent = String(crystal.x);
+    element.dataset.yPercent = String(crystal.y);
     element.style.left = `${crystal.x}%`;
     element.style.top = `${crystal.y}%`;
 
@@ -1147,6 +1166,8 @@
     if (!field) return;
     const placements = crystalLayouts[level] || crystalLayouts[1];
     field.replaceChildren(...placements.map((crystal, index) => createCrystalElement(crystal, level, index)));
+    cachedCrystals = [...field.children];
+    refreshArenaMetrics();
   }
 
   function clearBossTimersAndLayers() {
@@ -1329,7 +1350,9 @@
     overdriveBatch.forEach((crystal, offset) => {
       const el = createCrystalElement(crystal, TOTAL_LEVELS, 4 + offset);
       field.append(el);
+      cachedCrystals.push(el);
     });
+    refreshArenaMetrics();
     if (animationsEnabled) spawnCinematicLightning(1);
   }
 
@@ -1632,24 +1655,27 @@
       setProgress(targetProgress);
     }
 
-    window.setTimeout(() => crystal.remove(), 600);
+    window.setTimeout(() => {
+      crystal.remove();
+      cachedCrystals = cachedCrystals.filter((item) => item !== crystal);
+    }, 600);
     return true;
   }
 
   function checkCrystalCollections(previousPlayerX = playerMotion.x, previousPlayerY = playerMotion.y) {
-    const { arena, player } = getMovementElements();
-    const platform = document.querySelector('.arena-platform');
-    if (!arena || arena.hidden || gameOver || !player || !platform) return;
-    const platformBounds = platform.getBoundingClientRect();
-    const playerRadius = Math.max(12, Math.min(player.offsetWidth * 0.24, player.offsetHeight * 0.2));
+    const { arena, player, platform } = getMovementElements();
+    if (!arena || arena.hidden || gameOver || !player || !platform || cachedCrystals.length === 0) return;
+    const playerRadius = arenaMetrics.playerRadius || Math.max(12, Math.min(player.offsetWidth * 0.24, player.offsetHeight * 0.2));
+    const width = arenaMetrics.width || platform.clientWidth || 420;
+    const height = arenaMetrics.height || platform.clientHeight || 310;
     const travel = Math.hypot(playerMotion.x - previousPlayerX, playerMotion.y - previousPlayerY);
     const sampleCount = Math.min(14, Math.max(1, Math.ceil(travel / Math.max(7, playerRadius * 0.5))));
 
-    document.querySelectorAll('#crystal-field .energy-crystal:not([data-collected="true"])').forEach((crystal) => {
-      const bounds = crystal.getBoundingClientRect();
-      const crystalX = bounds.left + bounds.width / 2 - platformBounds.left;
-      const crystalY = bounds.top + bounds.height / 2 - platformBounds.top;
-      const crystalRadius = Math.max(bounds.width, bounds.height) * 0.34;
+    for (const crystal of cachedCrystals) {
+      if (crystal.dataset.collected === 'true') continue;
+      const crystalX = crystal._xPx ?? ((Number(crystal.dataset.xPercent) / 100) * width);
+      const crystalY = crystal._yPx ?? ((Number(crystal.dataset.yPercent) / 100) * height);
+      const crystalRadius = crystal._radius || 14;
       for (let sample = 0; sample <= sampleCount; sample += 1) {
         const progress = sample / sampleCount;
         const playerX = previousPlayerX + (playerMotion.x - previousPlayerX) * progress;
@@ -1659,7 +1685,7 @@
           break;
         }
       }
-    });
+    }
   }
 
   function setLevel(level, resetRun = false) {
@@ -2340,15 +2366,47 @@
     };
   }
 
+  function refreshArenaMetrics() {
+    const { platform, player } = getMovementElements();
+    const width = platform?.clientWidth || 420;
+    const height = platform?.clientHeight || 310;
+    const playerW = player?.offsetWidth || 40;
+    const playerH = player?.offsetHeight || 40;
+    arenaMetrics.width = width;
+    arenaMetrics.height = height;
+    arenaMetrics.playerHalfW = playerW / 2;
+    arenaMetrics.playerHalfH = playerH / 2;
+    arenaMetrics.playerRadius = Math.max(12, Math.min(playerW * 0.24, playerH * 0.2));
+
+    for (const obstacle of cachedObstacles) {
+      const ow = obstacle.offsetWidth || 34;
+      const oh = obstacle.offsetHeight || 34;
+      obstacle._halfW = ow / 2;
+      obstacle._halfH = oh / 2;
+      obstacle._minDim = Math.min(ow, oh);
+      obstacle._staticAngle = Number.parseFloat(obstacle.style.getPropertyValue('--obstacle-angle')) || 0;
+    }
+
+    for (const crystal of cachedCrystals) {
+      const cw = crystal.offsetWidth || 30;
+      const ch = crystal.offsetHeight || 38;
+      crystal._xPx = (Number(crystal.dataset.xPercent) / 100) * width;
+      crystal._yPx = (Number(crystal.dataset.yPercent) / 100) * height;
+      crystal._radius = Math.max(cw, ch) * 0.34;
+    }
+  }
+
   function clampPlayerPosition() {
     const { platform, player } = getMovementElements();
     if (!platform || !player) return;
-    const maxX = Math.max(player.offsetWidth / 2, platform.clientWidth - player.offsetWidth / 2);
-    const maxY = Math.max(player.offsetHeight / 2, platform.clientHeight - player.offsetHeight / 2);
-    const minX = player.offsetWidth / 2;
-    const minY = player.offsetHeight / 2;
-    const nextX = Math.min(maxX, Math.max(minX, playerMotion.x));
-    const nextY = Math.min(maxY, Math.max(minY, playerMotion.y));
+    const width = arenaMetrics.width || platform.clientWidth;
+    const height = arenaMetrics.height || platform.clientHeight;
+    const halfW = arenaMetrics.playerHalfW || (player.offsetWidth / 2);
+    const halfH = arenaMetrics.playerHalfH || (player.offsetHeight / 2);
+    const maxX = Math.max(halfW, width - halfW);
+    const maxY = Math.max(halfH, height - halfH);
+    const nextX = Math.min(maxX, Math.max(halfW, playerMotion.x));
+    const nextY = Math.min(maxY, Math.max(halfH, playerMotion.y));
     if (nextX !== playerMotion.x && Math.sign(playerMotion.vx) === Math.sign(playerMotion.x - nextX)) playerMotion.vx = 0;
     if (nextY !== playerMotion.y && Math.sign(playerMotion.vy) === Math.sign(playerMotion.y - nextY)) playerMotion.vy = 0;
     playerMotion.x = nextX;
@@ -2359,67 +2417,67 @@
 
   function isPlayerTouchingObstacle(obstacle, playerX, playerY, obstacleX, obstacleY, playerRadius, includeInactiveLaser = false) {
     const type = obstacle.dataset.obstacleType;
-    const bounds = obstacle.getBoundingClientRect();
+    const halfWidth = obstacle._halfW ?? (obstacle.offsetWidth / 2);
+    const halfHeight = obstacle._halfH ?? (obstacle.offsetHeight / 2);
+    const minDim = obstacle._minDim ?? Math.min(halfWidth * 2, halfHeight * 2);
     const dx = playerX - obstacleX;
     const dy = playerY - obstacleY;
 
     if (type === 'laser') {
-      if (!includeInactiveLaser && obstacle.dataset.laserState !== 'active') return false;
-      const angle = Number.parseFloat(obstacle.style.getPropertyValue('--laser-angle')) || 0;
+      const state = obstacle._laserState ?? obstacle.dataset.laserState;
+      if (!includeInactiveLaser && state !== 'active') return false;
+      const angle = obstacle._laserAngle ?? (Number.parseFloat(obstacle.style.getPropertyValue('--laser-angle')) || 0);
       const radians = angle * (Math.PI / 180);
-      const localX = Math.abs(dx * Math.cos(radians) + dy * Math.sin(radians));
-      const localY = Math.abs(-dx * Math.sin(radians) + dy * Math.cos(radians));
-      const halfWidth = obstacle.offsetWidth / 2;
-      const beamHalfHeight = Math.max(4, obstacle.offsetHeight / 2);
+      const cos = Math.cos(radians);
+      const sin = Math.sin(radians);
+      const localX = Math.abs(dx * cos + dy * sin);
+      const localY = Math.abs(-dx * sin + dy * cos);
+      const beamHalfHeight = Math.max(4, halfHeight);
       const nearestX = Math.max(0, localX - halfWidth);
       const nearestY = Math.max(0, localY - beamHalfHeight);
       return nearestX * nearestX + nearestY * nearestY <= playerRadius * playerRadius;
     }
 
     if (type === 'orb') {
-      return Math.hypot(dx, dy) <= Math.min(bounds.width, bounds.height) / 2 + playerRadius;
+      return Math.hypot(dx, dy) <= minDim / 2 + playerRadius;
     }
     if (type === 'ring') {
-      const outerRadius = Math.min(bounds.width, bounds.height) / 2;
+      const outerRadius = minDim / 2;
       const innerRadius = outerRadius * 0.67;
       const distance = Math.hypot(dx, dy);
       return distance + playerRadius >= innerRadius && distance - playerRadius <= outerRadius;
     }
 
     if (type === 'barrier') {
-      const angle = Number.parseFloat(obstacle.style.getPropertyValue('--obstacle-angle')) || 0;
+      const angle = obstacle._staticAngle ?? (Number.parseFloat(obstacle.style.getPropertyValue('--obstacle-angle')) || 0);
       const radians = angle * (Math.PI / 180);
-      const localX = Math.abs(dx * Math.cos(radians) + dy * Math.sin(radians));
-      const localY = Math.abs(-dx * Math.sin(radians) + dy * Math.cos(radians));
-      const halfWidth = obstacle.offsetWidth / 2;
-      const halfHeight = obstacle.offsetHeight / 2;
+      const cos = Math.cos(radians);
+      const sin = Math.sin(radians);
+      const localX = Math.abs(dx * cos + dy * sin);
+      const localY = Math.abs(-dx * sin + dy * cos);
       const nearestX = Math.max(0, localX - halfWidth);
       const nearestY = Math.max(0, localY - halfHeight);
       return nearestX * nearestX + nearestY * nearestY <= playerRadius * playerRadius;
     }
 
-    const halfWidth = obstacle.offsetWidth / 2;
-    const halfHeight = obstacle.offsetHeight / 2;
     const nearestX = Math.max(0, Math.abs(dx) - halfWidth);
     const nearestY = Math.max(0, Math.abs(dy) - halfHeight);
     return nearestX * nearestX + nearestY * nearestY <= playerRadius * playerRadius;
   }
 
   function checkObstacleCollisions(previousPlayerX = playerMotion.x, previousPlayerY = playerMotion.y) {
-    const { arena, player } = getMovementElements();
-    if (!arena || arena.hidden || !player || gameOver) return;
-    const platform = document.querySelector('.arena-platform');
-    if (!platform) return;
-    const playerRadius = Math.max(12, Math.min(player.offsetWidth * 0.24, player.offsetHeight * 0.2));
+    const { arena, player, platform } = getMovementElements();
+    if (!arena || arena.hidden || !player || !platform || gameOver) return;
+    const width = arenaMetrics.width || platform.clientWidth || 420;
+    const height = arenaMetrics.height || platform.clientHeight || 310;
+    const playerRadius = arenaMetrics.playerRadius || Math.max(12, Math.min(player.offsetWidth * 0.24, player.offsetHeight * 0.2));
     const currentContacts = new Set();
 
-    document.querySelectorAll('#obstacle-field .arena-obstacle').forEach((obstacle) => {
+    for (const obstacle of cachedObstacles) {
       const id = obstacle.dataset.obstacleId;
-      if (!id) return;
-      const bounds = obstacle.getBoundingClientRect();
-      const platformBounds = platform.getBoundingClientRect();
-      const currentX = bounds.left + bounds.width / 2 - platformBounds.left;
-      const currentY = bounds.top + bounds.height / 2 - platformBounds.top;
+      if (!id) continue;
+      const currentX = obstacle._xPx ?? ((Number(obstacle.dataset.baseX) / 100) * width);
+      const currentY = obstacle._yPx ?? ((Number(obstacle.dataset.baseY) / 100) * height);
       const previousObstacle = obstaclePreviousPositions.get(obstacle) || { x: currentX, y: currentY };
       const travel = Math.hypot(playerMotion.x - previousPlayerX, playerMotion.y - previousPlayerY)
         + Math.hypot(currentX - previousObstacle.x, currentY - previousObstacle.y);
@@ -2443,12 +2501,12 @@
         currentContacts.add(id);
         const alreadyOverlapping = overlappingObstacles.has(id);
         overlappingObstacles.add(id);
-        const laserCanDamage = obstacle.dataset.obstacleType !== 'laser' || obstacle.dataset.laserState === 'active';
+        const laserCanDamage = obstacle.dataset.obstacleType !== 'laser' || (obstacle._laserState ?? obstacle.dataset.laserState) === 'active';
         if (laserCanDamage && !damagedObstacleContacts.has(id) && (!alreadyOverlapping || obstacle.dataset.obstacleType === 'laser')) {
           if (reportCollision(id)) damagedObstacleContacts.add(id);
         }
       }
-    });
+    }
 
     overlappingObstacles.forEach((id) => {
       if (!currentContacts.has(id)) {
@@ -2459,13 +2517,26 @@
     });
   }
 
+  function resetTouchJoystick() {
+    touchInput.x = 0;
+    touchInput.y = 0;
+    touchInput.active = false;
+    touchInput.pointerId = null;
+    const joystick = document.querySelector('#touch-joystick');
+    const knob = document.querySelector('#touch-joystick-knob');
+    joystick?.classList.remove('is-active');
+    if (knob) knob.style.transform = 'translate3d(0, 0, 0)';
+  }
+
   function startPlayerMovement() {
     const { platform, player } = getMovementElements();
     if (!platform || !player) return;
     window.cancelAnimationFrame(movementFrame);
     movementKeys.clear();
-    playerMotion.x = platform.clientWidth * 0.5;
-    playerMotion.y = platform.clientHeight * (gameState.level === TOTAL_LEVELS ? 0.76 : 0.31);
+    resetTouchJoystick();
+    refreshArenaMetrics();
+    playerMotion.x = (arenaMetrics.width || platform.clientWidth) * 0.5;
+    playerMotion.y = (arenaMetrics.height || platform.clientHeight) * (gameState.level === TOTAL_LEVELS ? 0.76 : 0.31);
     playerMotion.vx = 0;
     playerMotion.vy = 0;
     playerMotion.facingX = 0;
@@ -2476,9 +2547,11 @@
     movementLastTime = 0;
     player.classList.remove('is-moving', 'is-dashing');
     let laserIndex = 0;
-    document.querySelectorAll('#obstacle-field .arena-obstacle--laser').forEach((laser) => {
+    cachedObstacles.forEach((laser) => {
+      if (laser.dataset.obstacleType !== 'laser') return;
       laser.dataset.laserCycleStart = String(worldMotionClock + laserIndex * 1500);
       laser.dataset.laserState = 'warning';
+      laser._laserState = 'warning';
       laser.classList.remove('is-active', 'is-cooling');
       laser.classList.add('is-warning');
       laserIndex += 1;
@@ -2495,6 +2568,7 @@
     movementFrame = 0;
     movementLastTime = 0;
     movementKeys.clear();
+    resetTouchJoystick();
     playerMotion.vx = 0;
     playerMotion.vy = 0;
     const { player } = getMovementElements();
@@ -2503,11 +2577,14 @@
 
   function updateDashStatus(now) {
     const { dashStatus } = getMovementElements();
-    if (!dashStatus) return;
     const remaining = Math.max(0, dashReadyAt - now);
     const label = remaining === 0 ? 'DASH READY' : `DASH ${Math.ceil(remaining / 1000)}s`;
     if (label !== lastDashLabel) {
-      dashStatus.innerHTML = `SHIFT <b>${label}</b>`;
+      if (dashStatus) dashStatus.innerHTML = `SHIFT <b>${label}</b>`;
+      const touchDashBtn = document.querySelector('#touch-dash-btn');
+      const touchDashStatus = document.querySelector('#touch-dash-status');
+      if (touchDashBtn) touchDashBtn.classList.toggle('is-cooldown', remaining > 0);
+      if (touchDashStatus) touchDashStatus.textContent = remaining === 0 ? 'READY' : `${Math.ceil(remaining / 1000)}s`;
       lastDashLabel = label;
     }
   }
@@ -2528,14 +2605,17 @@
     const previousPlayerX = playerMotion.x;
     const previousPlayerY = playerMotion.y;
     updateMovingObstacles(worldMotionClock);
-    let inputX = Number(movementKeys.has('ArrowRight') || movementKeys.has('KeyD')) - Number(movementKeys.has('ArrowLeft') || movementKeys.has('KeyA'));
-    let inputY = Number(movementKeys.has('ArrowDown') || movementKeys.has('KeyS')) - Number(movementKeys.has('ArrowUp') || movementKeys.has('KeyW'));
+    let inputX = Number(movementKeys.has('ArrowRight') || movementKeys.has('KeyD')) - Number(movementKeys.has('ArrowLeft') || movementKeys.has('KeyA')) + touchInput.x;
+    let inputY = Number(movementKeys.has('ArrowDown') || movementKeys.has('KeyS')) - Number(movementKeys.has('ArrowUp') || movementKeys.has('KeyW')) + touchInput.y;
     const inputLength = Math.hypot(inputX, inputY);
-    if (inputLength > 0) {
-      inputX /= inputLength;
-      inputY /= inputLength;
-      playerMotion.facingX = inputX;
-      playerMotion.facingY = inputY;
+    if (inputLength > 0.06) {
+      if (inputLength > 1) {
+        inputX /= inputLength;
+        inputY /= inputLength;
+      }
+      const norm = Math.hypot(inputX, inputY) || 1;
+      playerMotion.facingX = inputX / norm;
+      playerMotion.facingY = inputY / norm;
       const acceleration = 1050;
       playerMotion.vx += inputX * acceleration * dt;
       playerMotion.vy += inputY * acceleration * dt;
@@ -2679,7 +2759,10 @@
     }
   });
   window.addEventListener('keyup', (event) => movementKeys.delete(event.code));
-  window.addEventListener('blur', () => movementKeys.clear());
+  window.addEventListener('blur', () => {
+    movementKeys.clear();
+    resetTouchJoystick();
+  });
 
   document.addEventListener('click', (event) => {
     const clickedButton = event.target.closest('button');
@@ -2888,20 +2971,83 @@
   syncSettingButtons();
   syncProgressionUi();
 
+  // Initialize responsive mobile touch controls without affecting desktop keyboard controls
+  if (navigator.maxTouchPoints > 0) {
+    document.body?.classList.add('has-touch');
+  } else {
+    window.addEventListener('touchstart', () => document.body?.classList.add('has-touch'), { once: true, passive: true });
+  }
+
+  const touchJoystick = document.querySelector('#touch-joystick');
+  const touchJoystickKnob = document.querySelector('#touch-joystick-knob');
+  const touchDashBtn = document.querySelector('#touch-dash-btn');
+
+  if (touchJoystick) {
+    const updateJoystickFromPointer = (clientX, clientY) => {
+      const rect = touchJoystick.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const maxDist = Math.max(22, rect.width * 0.32);
+      const dx = clientX - centerX;
+      const dy = clientY - centerY;
+      const dist = Math.hypot(dx, dy);
+      const clampedDist = Math.min(maxDist, dist);
+      const angle = dist > 0 ? Math.atan2(dy, dx) : 0;
+      const offsetX = Math.cos(angle) * clampedDist;
+      const offsetY = Math.sin(angle) * clampedDist;
+      touchInput.x = maxDist > 0 ? offsetX / maxDist : 0;
+      touchInput.y = maxDist > 0 ? offsetY / maxDist : 0;
+      if (touchJoystickKnob) {
+        touchJoystickKnob.style.transform = `translate3d(${offsetX.toFixed(1)}px, ${offsetY.toFixed(1)}px, 0)`;
+      }
+    };
+
+    touchJoystick.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      touchInput.active = true;
+      touchInput.pointerId = event.pointerId;
+      touchJoystick.classList.add('is-active');
+      touchJoystick.setPointerCapture?.(event.pointerId);
+      updateJoystickFromPointer(event.clientX, event.clientY);
+    });
+
+    touchJoystick.addEventListener('pointermove', (event) => {
+      if (!touchInput.active || (touchInput.pointerId !== null && event.pointerId !== touchInput.pointerId)) return;
+      event.preventDefault();
+      updateJoystickFromPointer(event.clientX, event.clientY);
+    });
+
+    const endJoystick = (event) => {
+      if (touchInput.pointerId !== null && event.pointerId !== touchInput.pointerId) return;
+      resetTouchJoystick();
+    };
+    touchJoystick.addEventListener('pointerup', endJoystick);
+    touchJoystick.addEventListener('pointercancel', endJoystick);
+  }
+
+  if (touchDashBtn) {
+    touchDashBtn.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      dashPlayer();
+    });
+  }
+
   if (!canvas || !context) return;
 
   const particleColors = ['126, 177, 255', '158, 97, 255', '81, 228, 242'];
   let particles = [];
   let width = 0;
   let height = 0;
+  let resizeFrame = 0;
 
   function createParticle() {
+    const color = particleColors[Math.floor(Math.random() * particleColors.length)];
     return {
       x: Math.random() * width,
       y: Math.random() * height,
       radius: Math.random() * 1.35 + 0.35,
       opacity: Math.random() * 0.38 + 0.12,
-      color: particleColors[Math.floor(Math.random() * particleColors.length)],
+      color,
       drift: (Math.random() - 0.5) * 0.16,
       rise: Math.random() * 0.16 + 0.025,
       spark: Math.random() < 0.12,
@@ -2917,31 +3063,43 @@
     canvas.height = Math.round(height * pixelRatio);
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
 
-    const particleCount = Math.min(90, Math.max(28, Math.floor((width * height) / 18000)));
+    const particleCount = Math.min(80, Math.max(20, Math.floor((width * height) / 20000)));
     particles = Array.from({ length: particleCount }, createParticle);
+    refreshArenaMetrics();
+    clampPlayerPosition();
     drawFrame(false);
   }
 
+  const loopDrawFrame = () => drawFrame(true);
+
   function drawFrame(animate = true) {
     context.clearRect(0, 0, width, height);
+    const nowTime = performance.now() * 0.0012;
 
-    for (const particle of particles) {
+    for (let i = 0; i < particles.length; i += 1) {
+      const particle = particles[i];
+      const shimmer = 0.72 + Math.sin(nowTime + particle.phase) * 0.28;
+      const alpha = particle.opacity * shimmer;
+
+      // Soft outer glow circle instead of expensive GPU shadowBlur
       context.beginPath();
-      const shimmer = 0.72 + Math.sin(performance.now() * 0.0012 + particle.phase) * 0.28;
-      context.fillStyle = `rgba(${particle.color}, ${particle.opacity * shimmer})`;
-      context.shadowBlur = 9;
-      context.shadowColor = `rgba(${particle.color}, ${particle.opacity * 0.7})`;
+      context.fillStyle = `rgba(${particle.color}, ${(alpha * 0.22).toFixed(3)})`;
+      context.arc(particle.x, particle.y, particle.radius * 3.1, 0, Math.PI * 2);
+      context.fill();
+
+      context.beginPath();
+      context.fillStyle = `rgba(${particle.color}, ${alpha.toFixed(3)})`;
       context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
       context.fill();
+
       if (particle.spark) {
         context.beginPath();
-        context.strokeStyle = `rgba(${particle.color}, ${particle.opacity * shimmer * 0.8})`;
+        context.strokeStyle = `rgba(${particle.color}, ${(alpha * 0.8).toFixed(3)})`;
         context.lineWidth = 0.7;
         context.moveTo(particle.x - particle.radius * 2.5, particle.y + particle.radius * 2.5);
         context.lineTo(particle.x + particle.radius * 2.5, particle.y - particle.radius * 2.5);
         context.stroke();
       }
-      context.shadowBlur = 0;
 
       if (animate && animationsEnabled) {
         particle.x += particle.drift;
@@ -2956,7 +3114,7 @@
     }
 
     if (animate && animationsEnabled && settings.particles && !document.hidden) {
-      animationFrame = window.requestAnimationFrame(() => drawFrame(true));
+      animationFrame = window.requestAnimationFrame(loopDrawFrame);
     }
   }
 
@@ -2966,6 +3124,7 @@
       stopMusic();
       stopVictoryFireworks();
       movementKeys.clear();
+      resetTouchJoystick();
       playerMotion.vx = 0;
       playerMotion.vy = 0;
       document.querySelector('#arena-player')?.classList.remove('is-moving', 'is-dashing');
@@ -2983,7 +3142,10 @@
     }
   }
 
-  window.addEventListener('resize', resizeCanvas, { passive: true });
+  window.addEventListener('resize', () => {
+    window.cancelAnimationFrame(resizeFrame);
+    resizeFrame = window.requestAnimationFrame(resizeCanvas);
+  }, { passive: true });
   document.addEventListener('visibilitychange', handleVisibilityChange);
   reducedMotion.addEventListener?.('change', (event) => {
     if (event.matches) animationsEnabled = false;
